@@ -1,7 +1,8 @@
 'use strict';
 
 const {
-	isValidUrl, isDuplicate, isReferenceCode, getCitationIdentifiers, hasDuplicateIdentifier
+	withScheme, isValidUrl, isDuplicate, isReferenceCode, getCitationIdentifiers,
+	hasDuplicateIdentifier, getSourceKind
 } = require( '../../../resources/ext.articleguidance.newarticle/utils/sources.js' );
 
 // The URL parser reads a code of digits as an IPv4 address, so a check for
@@ -80,6 +81,19 @@ describe( 'isReferenceCode', () => {
 	} );
 } );
 
+describe( 'withScheme', () => {
+	it( 'adds https to a bare domain', () => {
+		expect( withScheme( 'asdfasdadsf.com' ) ).toBe( 'https://asdfasdadsf.com' );
+	} );
+
+	it.each( [ 'https://example.com/a', 'http://example.com/a', 'HTTPS://example.com' ] )(
+		'keeps the scheme of %s',
+		( url ) => {
+			expect( withScheme( url ) ).toBe( url );
+		}
+	);
+} );
+
 describe( 'isDuplicate', () => {
 	it( 'returns true when URL already exists in sources', () => {
 		const sources = [ { url: 'https://example.com' } ];
@@ -144,5 +158,32 @@ describe( 'hasDuplicateIdentifier', () => {
 	it( 'returns false when no added source has one of the identifiers', () => {
 		expect( hasDuplicateIdentifier( [ 'doi:10.1000/182' ], sources ) ).toBe( false );
 		expect( hasDuplicateIdentifier( [], sources ) ).toBe( false );
+	} );
+} );
+
+describe( 'getSourceKind', () => {
+	it.each( [
+		[ 'book', 'book' ],
+		[ 'bookSection', 'book' ],
+		[ 'journalArticle', 'journal' ],
+		[ 'newspaperArticle', 'news' ],
+		[ 'magazineArticle', 'news' ],
+		[ 'webpage', 'website' ],
+		[ 'blogPost', 'website' ]
+	] )( 'maps the Citoid type %s to %s', ( itemType, expected ) => {
+		expect( getSourceKind( itemType, true ) ).toBe( expected );
+	} );
+
+	it( 'treats a URL that Citoid did not identify as a website', () => {
+		expect( getSourceKind( null, true ) ).toBe( 'website' );
+	} );
+
+	it( 'uses "other" for any other Citoid type', () => {
+		expect( getSourceKind( 'patent', true ) ).toBe( 'other' );
+		expect( getSourceKind( 'patent', false ) ).toBe( 'other' );
+	} );
+
+	it( 'uses "other" for input that is not a URL and that Citoid did not identify', () => {
+		expect( getSourceKind( null, false ) ).toBe( 'other' );
 	} );
 } );

@@ -1,4 +1,14 @@
 /**
+ * Add "https://" to a URL that has no scheme, such as a bare domain.
+ *
+ * @param {string} url
+ * @return {string}
+ */
+function withScheme( url ) {
+	return /^https?:\/\//i.test( url ) ? url : 'https://' + url;
+}
+
+/**
  * Check whether the string is a syntactically valid URL.
  *
  * @param {string} url - The URL to validate
@@ -6,11 +16,7 @@
  */
 function isValidUrl( url ) {
 	try {
-		let urlToParse = url;
-		if ( !/^https?:\/\//i.test( url ) ) {
-			urlToParse = 'https://' + url;
-		}
-		const urlObj = new URL( urlToParse );
+		const urlObj = new URL( withScheme( url ) );
 		// The hostname must end with a top-level domain that has a letter. The
 		// URL parser reads a reference code of digits, such as a PMID or the
 		// "10.1234" prefix of a DOI, as an IPv4 address.
@@ -29,17 +35,10 @@ function isValidUrl( url ) {
  * @return {boolean} True if the URL is already in the list
  */
 function isDuplicate( url, sources ) {
-	let normalised = url.trim().toLowerCase();
-	if ( !/^https?:\/\//i.test( normalised ) ) {
-		normalised = 'https://' + normalised;
-	}
-	return sources.some( ( source ) => {
-		let existing = source.url.trim().toLowerCase();
-		if ( !/^https?:\/\//i.test( existing ) ) {
-			existing = 'https://' + existing;
-		}
-		return existing === normalised;
-	} );
+	const normalised = withScheme( url.trim().toLowerCase() );
+	return sources.some(
+		( source ) => withScheme( source.url.trim().toLowerCase() ) === normalised
+	);
 }
 
 /**
@@ -129,10 +128,43 @@ function hasDuplicateIdentifier( identifiers, sources ) {
 	) );
 }
 
+// Kinds of source by Citoid item type, for the icon of an added source. The kinds
+// follow Citoid's own tools: website, book, news and journal.
+const SOURCE_KINDS = {
+	book: 'book',
+	bookSection: 'book',
+	journalArticle: 'journal',
+	conferencePaper: 'journal',
+	thesis: 'journal',
+	report: 'journal',
+	newspaperArticle: 'news',
+	magazineArticle: 'news',
+	webpage: 'website',
+	blogPost: 'website',
+	forumPost: 'website'
+};
+
+/**
+ * Get the kind of an added source, for its icon.
+ *
+ * @param {string|null} itemType Citoid item type, or null when Citoid did not identify the source
+ * @param {boolean} isUrl Whether the editor entered a URL
+ * @return {string} 'book', 'journal', 'news', 'website' or 'other'
+ */
+function getSourceKind( itemType, isUrl ) {
+	if ( itemType && Object.prototype.hasOwnProperty.call( SOURCE_KINDS, itemType ) ) {
+		return SOURCE_KINDS[ itemType ];
+	}
+	// A URL that Citoid does not identify is still a website
+	return !itemType && isUrl ? 'website' : 'other';
+}
+
 module.exports = {
+	withScheme,
 	isValidUrl,
 	isDuplicate,
 	isReferenceCode,
 	getCitationIdentifiers,
-	hasDuplicateIdentifier
+	hasDuplicateIdentifier,
+	getSourceKind
 };

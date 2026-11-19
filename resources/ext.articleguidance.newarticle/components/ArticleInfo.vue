@@ -3,6 +3,10 @@
 		<h2 class="ext-articleguidance-article-title">
 			{{ creationTitle }}
 		</h2>
+		<!-- The chip names the type of article. The generic outline is not one. -->
+		<cdx-info-chip v-if="!isGenericOutlineSelected">
+			{{ selectedOutline.label }}
+		</cdx-info-chip>
 		<cdx-button
 			weight="quiet"
 			class="ext-articleguidance-article-info-edit"
@@ -11,10 +15,6 @@
 		>
 			<cdx-icon :icon="cdxIconEdit"></cdx-icon>
 		</cdx-button>
-		<!-- The chip names the type of article. The generic outline is not one. -->
-		<cdx-info-chip v-if="!isGenericOutlineSelected">
-			{{ selectedOutline.label }}
-		</cdx-info-chip>
 	</div>
 </template>
 

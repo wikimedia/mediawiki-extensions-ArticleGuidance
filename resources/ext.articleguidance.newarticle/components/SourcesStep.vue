@@ -18,17 +18,19 @@
 					>*</span>
 				</h3>
 				<p class="ext-articleguidance-sources-subtitle">
-					{{ subtitleMessage }}
+					{{ $i18n( 'articleguidance-sources-subtitle' ).text() }}
 				</p>
 
 				<!-- URL input field -->
-				<div class="ext-articleguidance-url-input-wrapper">
+				<div
+					class="ext-articleguidance-url-input-wrapper"
+					:class="{ 'ext-articleguidance-url-input-wrapper--error': errorMessage }"
+				>
 					<cdx-text-input
 						ref="urlInput"
 						v-model="currentUrl"
-						:placeholder="$i18n( 'articleguidance-sources-input-placeholder' ).text()"
 						:disabled="checking"
-						:status="unreliableWarning ? 'error' : 'default'"
+						:status="errorMessage ? 'error' : 'default'"
 						:clearable="true"
 						class="ext-articleguidance-url-input"
 						@keyup.enter="handleVerifyUrl"
@@ -48,26 +50,14 @@
 					</cdx-button>
 				</div>
 
-				<!-- Inline validation error -->
-				<div
-					v-if="validationError"
-					class="ext-articleguidance-validation-error"
-				>
-					{{ validationError }}
-				</div>
-
-				<!-- Unreliable source warning -->
+				<!-- Inline error: not found, duplicate or not accepted -->
 				<cdx-message
-					v-if="unreliableWarning"
-					type="warning"
-					class="ext-articleguidance-unreliable-warning"
+					v-if="errorMessage"
+					type="error"
+					:inline="true"
+					class="ext-articleguidance-sources-error"
 				>
-					<strong>
-						{{ $i18n( 'articleguidance-sources-unreliable-warning-title' ).text() }}
-					</strong>
-					<div class="ext-articleguidance-unreliable-description">
-						{{ unreliableWarningDescription }}
-					</div>
+					{{ errorMessage }}
 				</cdx-message>
 
 				<!-- Checking state -->
@@ -77,32 +67,51 @@
 					</cdx-progress-indicator>
 				</div>
 
-				<!-- Verified sources list -->
-				<cdx-message
-					v-for="( source, index ) in verifiedSources"
-					:key="source.url"
-					:type="source.classification === 'recommended' ? 'success' : 'notice'"
-					:icon="cdxIconReference"
-					class="ext-articleguidance-source-message"
-					allow-user-dismiss
-					@user-dismissed="removeSource( index )"
-				>
-					<!-- eslint-disable vue/no-v-html -->
-					<div
-						v-if="source.citationHtml"
-						class="ext-articleguidance-source-citation"
-						v-html="source.citationHtml"
-					></div>
-					<!-- eslint-enable vue/no-v-html -->
-					<template v-else>
-						<p class="ext-articleguidance-source-domain">
-							{{ source.domain || source.url }}
-						</p>
-						<p v-if="source.title" class="ext-articleguidance-source-title">
-							{{ source.title }}
-						</p>
-					</template>
-				</cdx-message>
+				<!-- Added sources -->
+				<ul v-if="verifiedSources.length" class="ext-articleguidance-sources-list">
+					<li
+						v-for="( source, index ) in verifiedSources"
+						:key="source.url"
+						class="ext-articleguidance-source"
+					>
+						<cdx-icon
+							:icon="getSourceIcon( source )"
+							class="ext-articleguidance-source-icon"
+						></cdx-icon>
+						<div class="ext-articleguidance-source-body">
+							<!-- eslint-disable vue/no-v-html -->
+							<div
+								v-if="source.citationHtml"
+								class="ext-articleguidance-source-citation"
+								v-html="source.citationHtml"
+							></div>
+							<!-- eslint-enable vue/no-v-html -->
+							<template v-else>
+								<a
+									v-if="source.domain"
+									:href="source.url"
+									target="_blank"
+									class="ext-articleguidance-source-domain"
+								>{{ source.domain }}</a>
+								<p v-else class="ext-articleguidance-source-domain">
+									{{ source.url }}
+								</p>
+								<p v-if="source.title" class="ext-articleguidance-source-title">
+									{{ source.title }}
+								</p>
+							</template>
+						</div>
+						<cdx-button
+							weight="quiet"
+							:aria-label="$i18n( 'articleguidance-sources-remove-source' ).text()"
+							:title="$i18n( 'articleguidance-sources-remove-source' ).text()"
+							class="ext-articleguidance-source-remove"
+							@click="removeSource( index )"
+						>
+							<cdx-icon :icon="cdxIconTrash"></cdx-icon>
+						</cdx-button>
+					</li>
+				</ul>
 
 				<!-- Tips accordion (mobile only, hidden on desktop) -->
 				<cdx-accordion
@@ -112,47 +121,12 @@
 					separation="outline"
 				>
 					<template #title>
-						<cdx-icon
-							:icon="cdxIconInfoFilled"
-							class="ext-articleguidance-tips-info-icon"
-						></cdx-icon>
 						{{ tipsTitle }}
 					</template>
-					<div class="ext-articleguidance-tips-content">
-						<div v-if="recommendedSources.length">
-							<div
-								:class="unreliableWarning ?
-									'ext-articleguidance-tips-title-highlighted' :
-									'ext-articleguidance-tips-title-regular'
-								"
-							>
-								{{ recommendedTitle }}
-							</div>
-							<ul class="ext-articleguidance-tip-list">
-								<!-- eslint-disable vue/no-v-html -->
-								<li
-									v-for="( item, i ) in recommendedSources"
-									:key="'rec-' + i"
-									v-html="item"
-								></li>
-								<!-- eslint-enable vue/no-v-html -->
-							</ul>
-						</div>
-						<div v-if="unreliableWarning && discouragedSources.length">
-							<div class="ext-articleguidance-tips-title-warning">
-								{{ discouragedTitle }}
-							</div>
-							<ul class="ext-articleguidance-tip-list">
-								<!-- eslint-disable vue/no-v-html -->
-								<li
-									v-for="( item, i ) in discouragedSources"
-									:key="'disc-' + i"
-									v-html="item"
-								></li>
-								<!-- eslint-enable vue/no-v-html -->
-							</ul>
-						</div>
-					</div>
+					<source-tips
+						:recommended="recommendedSources"
+						:discouraged="discouragedSources"
+					></source-tips>
 				</cdx-accordion>
 
 				<!-- Actions -->
@@ -182,48 +156,14 @@
 
 			<!-- Right column: static tips block (desktop only) -->
 			<div v-if="hasTips" class="ext-articleguidance-sources-tips-static">
-				<div class="ext-articleguidance-sources-tips-label">
-					<cdx-icon
-						:icon="cdxIconInfoFilled"
-						class="ext-articleguidance-sources-tips-static-icon"
-					></cdx-icon>
+				<h4 class="ext-articleguidance-sources-tips-header">
 					{{ tipsTitle }}
-				</div>
-				<div class="ext-articleguidance-tips-content">
-					<div v-if="recommendedSources.length">
-						<div
-							:class="unreliableWarning ?
-								'ext-articleguidance-tips-title-highlighted' :
-								'ext-articleguidance-tips-title-regular'
-							"
-						>
-							{{ recommendedTitle }}
-						</div>
-						<ul class="ext-articleguidance-tip-list">
-							<!-- eslint-disable vue/no-v-html -->
-							<li
-								v-for="( item, i ) in recommendedSources"
-								:key="'srec-' + i"
-								v-html="item"
-							></li>
-							<!-- eslint-enable vue/no-v-html -->
-						</ul>
-					</div>
-					<div v-if="unreliableWarning && discouragedSources.length">
-						<div class="ext-articleguidance-tips-title-warning">
-							{{ discouragedTitle }}
-						</div>
-						<ul class="ext-articleguidance-tip-list">
-							<!-- eslint-disable vue/no-v-html -->
-							<li
-								v-for="( item, i ) in discouragedSources"
-								:key="'sdisc-' + i"
-								v-html="item"
-							></li>
-							<!-- eslint-enable vue/no-v-html -->
-						</ul>
-					</div>
-				</div>
+				</h4>
+				<source-tips
+					class="ext-articleguidance-sources-tips-body"
+					:recommended="recommendedSources"
+					:discouraged="discouragedSources"
+				></source-tips>
 			</div>
 		</div>
 	</step>
@@ -236,16 +176,28 @@ const {
 	CdxAccordion, CdxButton, CdxIcon, CdxMessage,
 	CdxProgressIndicator, CdxTextInput
 } = require( '../codex.js' );
-const { cdxIconAdd, cdxIconInfoFilled, cdxIconReference } = require( '../icons.json' );
+const {
+	cdxIconAdd, cdxIconBook, cdxIconBrowser, cdxIconJournal, cdxIconNewspaper,
+	cdxIconReference, cdxIconTrash
+} = require( '../icons.json' );
 const useArticleGuidanceStore = require( '../stores/useArticleGuidanceStore.js' );
 const {
-	hasDuplicateIdentifier, isDuplicate, isReferenceCode, isValidUrl
+	getSourceKind, hasDuplicateIdentifier, isDuplicate, isReferenceCode, isValidUrl, withScheme
 } = require( '../utils/sources.js' );
+
+const SOURCE_ICONS = {
+	book: cdxIconBook,
+	journal: cdxIconJournal,
+	news: cdxIconNewspaper,
+	website: cdxIconBrowser,
+	other: cdxIconReference
+};
 const { getOutlineLookupQId } = require( '../utils/outlineSelection.js' );
 const { validateSource } = require( '../api/Sources.js' );
 const { fetchFormattedCitation, getCitoidTypeMap } = require( '../api/Citoid.js' );
 const instrument = require( '../logging/instrument.js' );
 const ArticleInfo = require( './ArticleInfo.vue' );
+const SourceTips = require( './SourceTips.vue' );
 const Step = require( './Step.vue' );
 
 module.exports = defineComponent( {
@@ -258,6 +210,7 @@ module.exports = defineComponent( {
 		CdxMessage,
 		CdxProgressIndicator,
 		CdxTextInput,
+		SourceTips,
 		Step
 	},
 	setup() {
@@ -287,12 +240,6 @@ module.exports = defineComponent( {
 			mw.message( 'articleguidance-sources-tips-title-generic' ).text() :
 			mw.message( 'articleguidance-sources-tips-title', selectedOutline.value.label ).text()
 		);
-		const recommendedTitle = computed(
-			() => mw.message( 'articleguidance-sources-tips-content-recommended' ).text()
-		);
-		const discouragedTitle = computed(
-			() => mw.message( 'articleguidance-sources-tips-content-discouraged' ).text()
-		);
 
 		// Ref for the URL text input component
 		const urlInput = ref( null );
@@ -302,26 +249,43 @@ module.exports = defineComponent( {
 		const checking = ref( false );
 		// Inline validation error (invalid URL or duplicate)
 		const validationError = ref( null );
-		// Unreliable source warning (null or { domain, classification })
-		const unreliableWarning = ref( null );
-		const unreliableWarningDescription = computed( () => {
-			// The model judges the website for the whole wiki, not for the article type
-			if ( unreliableWarning.value && unreliableWarning.value.classification === 'risky' ) {
-				return mw.message( 'articleguidance-sources-unreliable-warning-description-risky' ).text();
+		// Whether the last source was refused: the outline discourages it, the wiki
+		// blocks it, or the reference-risk model marks its website as risky
+		const refused = ref( false );
+		// Tips accordion open state: collapsed until a source is not accepted
+		const tipsOpen = ref( false );
+
+		const errorMessage = computed( () => {
+			if ( validationError.value ) {
+				return validationError.value;
+			}
+			if ( !refused.value ) {
+				return null;
 			}
 			return isGenericOutlineSelected.value ?
-				mw.message( 'articleguidance-sources-unreliable-warning-description-generic' ).text() :
-				mw.message( 'articleguidance-sources-unreliable-warning-description' ).text();
+				mw.message( 'articleguidance-sources-not-accepted-generic' ).text() :
+				mw.message( 'articleguidance-sources-not-accepted', selectedOutline.value.label ).text();
 		} );
-		// Tips accordion open state (expanded by default)
-		const tipsOpen = ref( true );
 
-		// Clear unreliable warning when user modifies the input
-		watch( currentUrl, () => {
-			if ( unreliableWarning.value ) {
-				unreliableWarning.value = null;
+		// Show the tips when a source is not accepted, so the editor sees what is
+		watch( refused, ( isRefused ) => {
+			if ( isRefused ) {
+				tipsOpen.value = true;
 			}
 		} );
+
+		// Clear the refusal when the user changes the input
+		watch( currentUrl, () => {
+			refused.value = false;
+		} );
+
+		/**
+		 * @param {Object} source An added source
+		 * @return {Object} Codex icon
+		 */
+		const getSourceIcon = ( source ) => SOURCE_ICONS[
+			getSourceKind( source.itemType || null, !!source.domain )
+		];
 
 		// Initialize from store so back-navigation preserves entered sources
 		const verifiedSources = ref( store.references.slice() );
@@ -388,10 +352,7 @@ module.exports = defineComponent( {
 					instrument.logAddSource(
 						false, url, result.domain, result.classification, mandatory, itemType
 					);
-					unreliableWarning.value = {
-						domain: result.domain,
-						classification: result.classification
-					};
+					refused.value = true;
 					if ( urlInput.value ) {
 						urlInput.value.blur();
 					}
@@ -401,12 +362,14 @@ module.exports = defineComponent( {
 					);
 					currentUrl.value = '';
 					verifiedSources.value.push( {
-						url: url,
+						// A bare domain needs a scheme, or the link goes to a page on the wiki
+						url: isUrl ? withScheme( url ) : url,
 						domain: result.domain,
 						classification: result.classification || 'neutral',
 						title: result.title,
 						wikitext: citation && citation.wikitext,
 						citationHtml: citation && citation.html,
+						itemType,
 						identifiers
 					} );
 				}
@@ -464,10 +427,14 @@ module.exports = defineComponent( {
 			}
 			if ( verifiedSources.value.length === 0 ) {
 				if ( isGenericOutlineSelected.value ) {
-					return mw.message( 'articleguidance-sources-helper-required-generic' ).text();
+					return mw.message(
+						'articleguidance-sources-helper-required-generic', minRequiredSources.value
+					).text();
 				}
 				const label = selectedOutline.value && selectedOutline.value.label || '';
-				return mw.message( 'articleguidance-sources-helper-required', label ).text();
+				return mw.message(
+					'articleguidance-sources-helper-required', label, minRequiredSources.value
+				).text();
 			}
 			if ( verifiedSources.value.length < minRequiredSources.value ) {
 				return mw.message(
@@ -487,15 +454,6 @@ module.exports = defineComponent( {
 			store.goBack();
 		};
 
-		const subtitleMessage = computed( () => {
-			if ( isMandatory.value ) {
-				return isGenericOutlineSelected.value ?
-					mw.message( 'articleguidance-sources-subtitle-notability-risk-generic', minRequiredSources.value ).text() :
-					mw.message( 'articleguidance-sources-subtitle-notability-risk', minRequiredSources.value ).text();
-			}
-			return mw.message( 'articleguidance-sources-subtitle' ).text();
-		} );
-
 		return {
 			urlInput,
 			currentUrl,
@@ -504,9 +462,8 @@ module.exports = defineComponent( {
 			canContinue,
 			continueLabel,
 			helperText,
-			validationError,
-			unreliableWarning,
-			unreliableWarningDescription,
+			errorMessage,
+			getSourceIcon,
 			verifiedSources,
 			handleVerifyUrl,
 			handlePaste,
@@ -514,16 +471,12 @@ module.exports = defineComponent( {
 			handleContinue,
 			handleBack,
 			cdxIconAdd,
-			cdxIconInfoFilled,
-			cdxIconReference,
+			cdxIconTrash,
 			tipsOpen,
 			recommendedSources,
 			discouragedSources,
 			hasTips,
-			tipsTitle,
-			recommendedTitle,
-			discouragedTitle,
-			subtitleMessage
+			tipsTitle
 		};
 	}
 } );
@@ -559,6 +512,11 @@ module.exports = defineComponent( {
 
 	&:focus-within {
 		border-color: @color-progressive;
+	}
+
+	&--error,
+	&--error:focus-within {
+		border-color: @border-color-error;
 	}
 
 	.ext-articleguidance-url-input {
@@ -599,10 +557,8 @@ module.exports = defineComponent( {
 	display: none;
 }
 
-.ext-articleguidance-validation-error {
-	color: @color-error;
-	font-size: @font-size-small;
-	margin-bottom: 12px;
+.ext-articleguidance-sources-error {
+	margin: 4px 0 12px;
 }
 
 .ext-articleguidance-checking {
@@ -614,128 +570,56 @@ module.exports = defineComponent( {
 	font-size: @font-size-small;
 }
 
-.ext-articleguidance-source-message {
-	&.cdx-message {
-		background-color: @background-color-base;
-		border: 0;
-		border-radius: 0;
-		padding: 12px 0;
+.ext-articleguidance-sources-list {
+	margin: 12px 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+.ext-articleguidance-source {
+	display: flex;
+	align-items: flex-start;
+	gap: 12px;
+	margin: 0;
+	padding: 12px 0;
+	border-bottom: @border-width-base @border-style-base @border-color-subtle;
+	list-style: none;
+
+	.ext-articleguidance-source-icon {
+		flex-shrink: 0;
+		color: @color-base;
 	}
 
-	&.cdx-message--success,
-	&.cdx-message--notice {
-		border-bottom: @border-width-base @border-style-base @border-color-subtle;
-	}
-
-	&.cdx-message--notice .cdx-message__icon--vue {
-		color: @color-progressive;
-	}
-
-	.ext-articleguidance-source-domain {
-		margin: 0;
-		font-weight: @font-weight-bold;
-		word-break: break-all;
-	}
-
-	.ext-articleguidance-source-title {
-		margin: 0;
-		font-size: @font-size-small;
-		color: @color-subtle;
-	}
-
-	.ext-articleguidance-source-citation {
-		// Keep clear of the dismiss button, which the padding override above
-		// no longer leaves room for
-		padding-right: @min-size-interactive-pointer;
+	.ext-articleguidance-source-body {
+		flex: 1;
+		min-width: 0;
 		overflow-wrap: anywhere;
 
 		p {
 			margin: 0;
 		}
 	}
-}
 
-.ext-articleguidance-unreliable-warning {
-	margin: 12px 0;
-
-	.ext-articleguidance-unreliable-description {
-		font-size: @font-size-small;
+	.ext-articleguidance-source-title {
 		color: @color-subtle;
-		margin-top: 4px;
 	}
 
-	&.cdx-message {
-		background-color: @background-color-base;
-		border: 0;
-		border-radius: 0;
-		padding: 12px 0;
-	}
-
-	&.cdx-message--warning {
-		border-bottom: @border-width-base @border-style-base @border-color-subtle;
+	.ext-articleguidance-source-remove {
+		flex-shrink: 0;
+		// The design centers the button in the row, also next to a warning
+		align-self: center;
 	}
 }
 
-.ext-articleguidance-tips-accordion {
+// The Codex class makes the margin win over the Codex rule for an outlined accordion,
+// whichever stylesheet loads last
+.ext-articleguidance-tips-accordion.cdx-accordion {
 	margin-top: 16px;
 
-	&.cdx-accordion > summary {
-		position: relative;
-		padding-right: 32px;
-		border-bottom: @border-color-subtle solid 1px;
-		background-color: @background-color-neutral-subtle;
-
-		&::before {
-			position: absolute;
-			right: 12px;
-		}
-	}
-
-	&.cdx-accordion > summary h3 {
-		font-weight: @font-weight-normal;
-		color: @color-subtle;
-	}
-}
-
-.ext-articleguidance-tips-info-icon {
-	color: @color-subtle;
-	margin-right: 8px;
-}
-
-.ext-articleguidance-tips-content {
-	color: @color-subtle;
-	line-height: @line-height-medium;
-}
-
-.ext-articleguidance-tips-title-regular {
-	color: @color-subtle;
-	font-weight: @font-weight-normal;
-}
-
-.ext-articleguidance-tips-title-highlighted {
-	color: @color-success;
-	font-weight: @font-weight-bold;
-}
-
-.ext-articleguidance-tips-title-warning {
-	color: @color-warning;
-	font-weight: @font-weight-bold;
-}
-
-.ext-articleguidance-tip-list {
-	margin: 0 0 4px 0;
-	padding-left: 1.2em;
-	color: @color-subtle;
-	font-size: inherit;
-	line-height: @line-height-medium;
-}
-
-.ext-articleguidance-tip-list li {
-	margin-bottom: 4px;
-	list-style-type: disc;
-
-	p {
-		margin: 0;
+	// Long tips scroll inside the accordion, so the actions stay close
+	.cdx-accordion__content {
+		max-height: 50vh;
+		overflow-y: auto;
 	}
 }
 
@@ -776,17 +660,19 @@ module.exports = defineComponent( {
 	display: none;
 }
 
-.ext-articleguidance-sources-tips-label {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-	font-size: @font-size-small;
-	color: @color-subtle;
-	margin-bottom: 8px;
+// Nested to win over the skin's heading spacing, e.g. Vector's `.vector-body h4`
+.ext-articleguidance-sources-tips-static .ext-articleguidance-sources-tips-header {
+	margin: 0;
+	padding: 12px 16px;
+	border-bottom: @border-width-base @border-style-base @border-color-subtle;
+	font-size: inherit;
+	font-weight: @font-weight-bold;
+	color: @color-base;
 }
 
-.ext-articleguidance-sources-tips-static-icon {
-	color: @color-base;
+.ext-articleguidance-sources-tips-body {
+	padding: 16px;
+	overflow-y: auto;
 }
 
 @media screen and ( min-width: @min-width-breakpoint-desktop ) {
@@ -801,10 +687,12 @@ module.exports = defineComponent( {
 			align-items: start;
 		}
 
-		// Desktop tips render as an enclosed, bordered box (no accordion).
+		// Desktop tips render as an enclosed, bordered box (no accordion). The box
+		// is never taller than the window: long tips scroll inside it.
 		.ext-articleguidance-sources-tips-static {
-			display: block;
-			padding: 16px;
+			display: flex;
+			flex-direction: column;
+			max-height: calc( 100vh - 32px );
 			border: @border-width-base @border-style-base @border-color-subtle;
 			border-radius: @border-radius-base;
 		}
@@ -823,27 +711,31 @@ module.exports = defineComponent( {
 		}
 
 		// Separate the add button from the input: each gets its own border,
-		// and the button reveals its "Add source" text label.
+		// and the button shows its "Add source" text label.
 		.ext-articleguidance-url-input-wrapper {
 			border: 0;
 			background-color: transparent;
 			gap: 8px;
-			align-items: stretch;
-		}
 
-		.ext-articleguidance-url-input {
-			border: @border-width-base @border-style-base @border-color-base;
-			border-radius: @border-radius-base;
-			background-color: @background-color-base;
+			.ext-articleguidance-url-input {
+				border: @border-width-base @border-style-base @border-color-base;
+				border-radius: @border-radius-base;
+				background-color: @background-color-base;
 
-			&:focus-within {
-				border-color: @color-progressive;
+				&:focus-within {
+					border-color: @color-progressive;
+				}
+			}
+
+			.ext-articleguidance-add-source-button {
+				border: @border-width-base @border-style-base @border-color-base;
+				border-radius: @border-radius-base;
 			}
 		}
 
-		.ext-articleguidance-add-source-button {
-			border: @border-width-base @border-style-base @border-color-base;
-			border-radius: @border-radius-base;
+		.ext-articleguidance-url-input-wrapper--error .ext-articleguidance-url-input,
+		.ext-articleguidance-url-input-wrapper--error .ext-articleguidance-url-input:focus-within {
+			border-color: @border-color-error;
 		}
 
 		.ext-articleguidance-add-source-label {
@@ -867,14 +759,6 @@ module.exports = defineComponent( {
 		// Desktop: helper sits inline to the left of the buttons, not centered.
 		.ext-articleguidance-sources-helper {
 			text-align: start;
-		}
-
-		// In the desktop static tips block, "These source types work well:" reads
-		// as a bold heading. Scoped to the static block so the mobile accordion
-		// label is unchanged.
-		.ext-articleguidance-sources-tips-static .ext-articleguidance-tips-title-regular {
-			color: @color-base;
-			font-weight: @font-weight-bold;
 		}
 	}
 }

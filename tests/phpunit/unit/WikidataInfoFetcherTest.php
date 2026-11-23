@@ -194,6 +194,35 @@ class WikidataInfoFetcherTest extends MediaWikiUnitTestCase {
 		$this->assertNull( $entities['Q140']['hierarchyDepth'] );
 	}
 
+	/**
+	 * @param string $property Property ID
+	 * @param mixed $value Data value
+	 * @param string $rank Statement rank
+	 * @return array Statement as in a wbgetentities response
+	 */
+	private static function statement( string $property, $value, string $rank = 'normal' ): array {
+		return [ 'mainsnak' => [ 'property' => $property, 'datavalue' => [ 'value' => $value ] ], 'rank' => $rank ];
+	}
+
+	public function testUsesOtherImagePropertyWithoutP18(): void {
+		$fetcher = $this->getFetcher( [
+			'wbgetentities' => [ 200, [ 'entities' => [
+				'Q65943' => [
+					'labels' => [ 'en' => [ 'language' => 'en', 'value' => 'theorem' ] ],
+					'claims' => [
+						'P18' => [ self::statement( 'P18', 'Deprecated.jpg', 'deprecated' ) ],
+						'P8972' => [ self::statement( 'P8972', 'Theorem icon.svg' ) ],
+					],
+				],
+			] ] ],
+			'sparql' => [ 200, self::INFERENCE_SPARQL_BODY ],
+		] );
+
+		$entities = $fetcher->fetchEntitiesCached( [ 'Q65943' ], 'en' );
+
+		$this->assertSame( ( new CommonsThumb() )->getUrl( 'Theorem icon.svg' ), $entities['Q65943']['image'] );
+	}
+
 	public function testWbgetentitiesFailureGivesNullForEachId(): void {
 		$fetcher = $this->getFetcher( [
 			'wbgetentities' => [ 500, null ],

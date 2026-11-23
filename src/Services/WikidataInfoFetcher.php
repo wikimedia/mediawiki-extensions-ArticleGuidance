@@ -57,7 +57,7 @@ class WikidataInfoFetcher {
 				$wikidataIds,
 				// Cache key version - increment to invalidate old cache entries
 				fn ( string $id ) => $this->cache->makeKey(
-					'articleguidance', 'wikidata', $id, $languageCode, $matchVia ?? 'infer', 'v11'
+					'articleguidance', 'wikidata', $id, $languageCode, $matchVia ?? 'infer', 'v12'
 				)
 			),
 			WANObjectCache::TTL_WEEK,
@@ -243,12 +243,8 @@ class WikidataInfoFetcher {
 		}
 		$description = $entity['descriptions'][$languageCode]['value'] ?? null;
 
-		// Extract image from P18 claim
-		$image = null;
-		if ( isset( $entity['claims'][WikidataProperties::PROP_IMAGE][0]['mainsnak']['datavalue']['value'] ) ) {
-			$imageName = $entity['claims'][WikidataProperties::PROP_IMAGE][0]['mainsnak']['datavalue']['value'];
-			$image = $this->commonsThumb->getUrl( $imageName );
-		}
+		$imageName = $this->getImageName( $entity );
+		$image = $imageName !== null ? $this->commonsThumb->getUrl( $imageName ) : null;
 
 		// Return null if we got no useful data
 		if ( !$label && !$description && !$image ) {
@@ -260,6 +256,38 @@ class WikidataInfoFetcher {
 			'description' => $description,
 			'image' => $image,
 		];
+	}
+
+	/**
+	 * @param array $entity Entity from a wbgetentities response
+	 * @return string|null Commons file name of the first image found, in the order of
+	 *   WikidataProperties::IMAGE_PROPERTIES
+	 */
+	private function getImageName( array $entity ): ?string {
+		foreach ( WikidataProperties::IMAGE_PROPERTIES as $property ) {
+			foreach ( $this->getStatementValues( $entity, $property ) as $value ) {
+				if ( is_string( $value ) && $value !== '' ) {
+					return $value;
+				}
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * @param array $entity Entity from a wbgetentities response
+	 * @param string $property Property ID
+	 * @return array Values of the statements that are not deprecated, in Wikidata order
+	 */
+	private function getStatementValues( array $entity, string $property ): array {
+		$values = [];
+		foreach ( $entity['claims'][$property] ?? [] as $statement ) {
+			$value = $statement['mainsnak']['datavalue']['value'] ?? null;
+			if ( $value !== null && ( $statement['rank'] ?? '' ) !== 'deprecated' ) {
+				$values[] = $value;
+			}
+		}
+		return $values;
 	}
 
 	/**

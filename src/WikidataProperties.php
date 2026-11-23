@@ -11,9 +11,6 @@ class WikidataProperties {
 
 	// Properties (P-IDs)
 
-	/** P18 – image */
-	public const PROP_IMAGE = 'P18';
-
 	/** P31 – instance of */
 	public const PROP_INSTANCE_OF = 'P31';
 
@@ -26,9 +23,20 @@ class WikidataProperties {
 	/** P279 – subclass of */
 	public const PROP_SUBCLASS_OF = 'P279';
 
+	/** Properties that hold an image of an item, in order of preference */
+	public const IMAGE_PROPERTIES = [
+		// image
+		'P18',
+		// collage image
+		'P2716',
+		// small logo or icon
+		'P8972',
+		// icon
+		'P2910',
+	];
+
 	/** Human-readable names for known properties, keyed by property ID */
 	public const PROPERTY_NAMES = [
-		self::PROP_IMAGE => 'image',
 		self::PROP_INSTANCE_OF => 'instance of',
 		self::PROP_OCCUPATION => 'occupation',
 		self::PROP_PARENT_TAXON => 'parent taxon',

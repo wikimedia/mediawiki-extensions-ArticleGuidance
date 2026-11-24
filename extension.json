@@ -137,6 +137,10 @@
 			"value": [],
 			"description": "Page titles (with optional namespace prefix, e.g. 'Wikipedia:Articles to create') whose red-links are in scope."
 		},
+		"ArticleGuidanceDeletionRateMinAgeDays": {
+			"value": 15,
+			"description": "Minimum age in days of the articles that the deletion rate on Special:Outlines counts. An article counts as deleted when it is deleted or is a redirect."
+		},
 		"ArticleGuidanceRedirectRefererCategories": {
 			"value": [],
 			"description": "Category names (without 'Category:' prefix) whose pages' red-links are in scope."
@@ -305,7 +309,8 @@
 				"TitleFactory",
 				"MainConfig",
 				"ArticleGuidanceOutlinePageNamer",
-				"ArticleGuidanceFeatureState"
+				"ArticleGuidanceFeatureState",
+				"ArticleGuidanceOutlineStatsLookup"
 			]
 		}
 	},

@@ -10,6 +10,7 @@ use MediaWiki\Extension\ArticleGuidance\Services\FeatureState;
 use MediaWiki\Extension\ArticleGuidance\Services\OutlineDraftStore;
 use MediaWiki\Extension\ArticleGuidance\Services\OutlinePageNamer;
 use MediaWiki\Extension\ArticleGuidance\Services\OutlineService;
+use MediaWiki\Extension\ArticleGuidance\Services\OutlineStatsLookup;
 use MediaWiki\Extension\ArticleGuidance\Services\ReferenceRiskClient;
 use MediaWiki\Extension\ArticleGuidance\Services\SourceValidator;
 use MediaWiki\Extension\ArticleGuidance\Services\TagContentExtractorService;
@@ -19,6 +20,7 @@ use MediaWiki\Extension\ArticleGuidance\Services\WikidataInfoFetcher;
 use MediaWiki\Extension\ArticleGuidance\Services\WikidataUrls;
 use MediaWiki\Extension\SpamBlacklist\BaseBlacklist;
 use MediaWiki\Logger\LoggerFactory;
+use MediaWiki\MainConfigNames;
 use MediaWiki\MediaWikiServices;
 use MediaWiki\Registration\ExtensionRegistry;
 use MediaWiki\WikiMap\WikiMap;
@@ -67,6 +69,15 @@ return [
 			$services->getTitleFactory(),
 			$services->getPageProps(),
 			$services->getContentLanguage(),
+		);
+	},
+	'ArticleGuidanceOutlineStatsLookup' => static function ( MediaWikiServices $services ): OutlineStatsLookup {
+		return new OutlineStatsLookup(
+			$services->getConnectionProvider(),
+			$services->getMainWANObjectCache(),
+			$services->getService( 'ArticleGuidanceOutlineService' ),
+			$services->getMainConfig()->get( 'ArticleGuidanceDeletionRateMinAgeDays' ),
+			$services->getMainConfig()->get( MainConfigNames::MaxExecutionTimeForExpensiveQueries ),
 		);
 	},
 	'ArticleGuidanceReferenceRiskClient' => static function ( MediaWikiServices $services ): ReferenceRiskClient {

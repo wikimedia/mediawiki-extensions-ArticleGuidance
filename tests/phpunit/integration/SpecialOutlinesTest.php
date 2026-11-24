@@ -8,6 +8,7 @@ use MediaWiki\Config\HashConfig;
 use MediaWiki\Exception\ErrorPageError;
 use MediaWiki\Extension\ArticleGuidance\Services\FeatureState;
 use MediaWiki\Extension\ArticleGuidance\Services\OutlineService;
+use MediaWiki\Extension\ArticleGuidance\Services\OutlineStatsLookup;
 use MediaWiki\Extension\ArticleGuidance\Services\WikidataInfoFetcher;
 use MediaWiki\Extension\ArticleGuidance\Specials\SpecialOutlines;
 use MediaWiki\Tests\Specials\SpecialPageTestBase;
@@ -24,6 +25,26 @@ class SpecialOutlinesTest extends SpecialPageTestBase {
 		'default' => true,
 	];
 
+	private const PERSON_OUTLINE = [
+		'title' => 'Project:Outlines/Person',
+		'pageId' => 11,
+		'label' => 'Person',
+		'description' => 'Human being',
+		'thumbnail' => null,
+		'articleTypes' => [ [ 'id' => 'Q5', 'hierarchyDepth' => 3, 'matchVia' => null ] ],
+		'generic' => false,
+	];
+
+	private const CUSTOMIZED_GENERIC_OUTLINE = [
+		'title' => 'Project:Outlines/Generic',
+		'pageId' => 12,
+		'articleTypes' => [],
+		'generic' => true,
+	];
+
+	/** @var array[] Outlines that the mocked OutlineService returns */
+	private array $outlines = [ self::DEFAULT_GENERIC_OUTLINE ];
+
 	/** Value of ArticleGuidanceEnabled that the page under test gets. */
 	private bool $enabled = true;
 
@@ -34,8 +55,10 @@ class SpecialOutlinesTest extends SpecialPageTestBase {
 
 	protected function newSpecialPage(): SpecialOutlines {
 		$outlineService = $this->createMock( OutlineService::class );
-		$outlineService->method( 'getOutlines' )->willReturn( [ self::DEFAULT_GENERIC_OUTLINE ] );
-		$outlineService->method( 'getGenericOutline' )->willReturn( self::DEFAULT_GENERIC_OUTLINE );
+		$outlineService->method( 'getOutlines' )->willReturn( $this->outlines );
+		$outlineService->method( 'getGenericOutline' )->willReturn(
+			array_values( array_filter( $this->outlines, static fn ( array $outline ) => $outline['generic'] ) )[0]
+		);
 		$outlineService->method( 'getDefaultGenericOutlineWikitext' )->willReturn( 'Default generic guidance' );
 
 		$infoFetcher = $this->createMock( WikidataInfoFetcher::class );
@@ -45,6 +68,15 @@ class SpecialOutlinesTest extends SpecialPageTestBase {
 			)
 		);
 		$infoFetcher->method( 'fetchBasicEntities' )->willReturn( [ 'Q5' => [ 'label' => 'human' ] ] );
+
+		$statsLookup = $this->createMock( OutlineStatsLookup::class );
+		$statsLookup->method( 'getOutlineStats' )->willReturn( [
+			OutlineService::GENERIC_ARTICLE_TYPE => [ 'created' => 25, 'deletionRate' => 0.0004 ],
+			self::PERSON_OUTLINE['pageId'] => [ 'created' => 7, 'deletionRate' => null ],
+		] );
+		$statsLookup->method( 'getSuggestedTypeCounts' )->willReturn( [
+			'Q20' => 9, 'Q40' => 5, 'Q30' => 2, 'Q50' => 1, 'Q99' => 50,
+		] );
 
 		$services = $this->getServiceContainer();
 		return new SpecialOutlines(
@@ -56,7 +88,8 @@ class SpecialOutlinesTest extends SpecialPageTestBase {
 			$services->getService( 'ArticleGuidanceOutlinePageNamer' ),
 			new FeatureState( new HashConfig( [
 				'ArticleGuidanceEnabled' => $this->enabled,
-			] ) )
+			] ) ),
+			$statsLookup
 		);
 	}
 
@@ -72,6 +105,43 @@ class SpecialOutlinesTest extends SpecialPageTestBase {
 
 		$this->assertStringContainsString( '(articleguidance-outlines-suggested-heading', $html );
 		$this->assertStringContainsString( 'Special:Outlines/*', $html );
+	}
+
+	public function testListShowsOutlineStats(): void {
+		[ $html ] = $this->executeSpecialPage();
+
+		$this->assertStringContainsString( '(articleguidance-outlines-stats-created-deletion: 25, 0.04)', $html );
+	}
+
+	public function testListShowsStatsOfOutlinesAndCustomizedGenericOutline(): void {
+		$this->outlines = [ self::PERSON_OUTLINE, self::CUSTOMIZED_GENERIC_OUTLINE ];
+		[ $html ] = $this->executeSpecialPage();
+
+		$this->assertStringContainsString( '(articleguidance-outlines-stats-created: 7)', $html );
+		$this->assertStringContainsString( '(articleguidance-outlines-stats-created-deletion: 25, 0.04)', $html );
+	}
+
+	public function testOutlineCardLinksTitleToPage(): void {
+		$this->outlines = [ self::PERSON_OUTLINE, self::CUSTOMIZED_GENERIC_OUTLINE ];
+		[ $html ] = $this->executeSpecialPage();
+
+		$this->assertMatchesRegularExpression( '/cdx-card__text__title"><a href="[^"]*Outlines\/Person"/', $html );
+	}
+
+	public function testListShowsMostRequestedSuggestedTypesFirst(): void {
+		// Q99 is not a suggested type, so it does not rank
+		$this->overrideConfigValue(
+			'ArticleGuidanceSuggestedArticleTypes',
+			[ [ 'id' => 'Q10' ], [ 'id' => 'Q20' ], [ 'id' => 'Q30' ], [ 'id' => 'Q40' ], [ 'id' => 'Q50' ] ]
+		);
+		[ $html ] = $this->executeSpecialPage();
+
+		// The cards show Q IDs as labels in tests
+		preg_match_all( '/cdx-card__text__title">(Q\d+)</', $html, $matches );
+		$this->assertSame( [ 'Q20', 'Q40', 'Q30', 'Q10', 'Q50' ], $matches[1] );
+		// Q10 has no request, so its card shows no stats
+		$this->assertSame( 4, substr_count( $html, '(articleguidance-outlines-requested: ' ) );
+		$this->assertStringContainsString( '(articleguidance-outlines-requested: 9)', $html );
 	}
 
 	public function testDefaultGenericOutlinePage(): void {

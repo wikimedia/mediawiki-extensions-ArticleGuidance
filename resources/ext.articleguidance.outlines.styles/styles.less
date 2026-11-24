@@ -21,8 +21,9 @@
 	gap: @spacing-75;
 	margin-bottom: @spacing-150;
 
-	// Codex cards set a display value, which overrides the hidden attribute
-	> [ hidden ] {
+	// The cards set a display value, which overrides the hidden attribute. The card class makes
+	// this selector more specific than the card rule below.
+	> .mw-articleguidance-outlines__card[ hidden ] {
 		display: none;
 	}
 }
@@ -33,10 +34,18 @@
 	margin-bottom: @spacing-150;
 }
 
+// The thumbnail and the text are on the first row, and the stat line is on the second row. The
+// first row takes the free height, so the stat lines of a grid row line up.
+.cdx-card.mw-articleguidance-outlines__card {
+	display: grid;
+	grid-template-columns: auto minmax( 0, 1fr );
+	grid-template-rows: 1fr auto;
+	align-items: start;
+}
+
 .mw-articleguidance-outlines__card {
+	// Lets the column shrink below its text width, so the title ellipsis shows
 	.cdx-card__text {
-		flex: 1;
-		// Lets the column shrink below its text width, so the title ellipsis shows
 		min-width: 0;
 	}
 
@@ -44,7 +53,7 @@
 		.cdx-mixin-css-icon( @cdx-icon-article, @color-placeholder, @size-300 );
 	}
 
-	// One line of title and three of description keep the cards short
+	// One line of title and three of description keep the text no taller than the thumbnail
 	.cdx-card__text__title {
 		overflow: hidden;
 		white-space: nowrap;
@@ -59,21 +68,43 @@
 	}
 }
 
-// The link takes the place of one line of description, so the card keeps its height
-.mw-articleguidance-outlines__card--suggested {
-	.cdx-card__text {
-		display: flex;
-		flex-direction: column;
-		align-self: stretch;
-	}
+// The stat line goes under the thumbnail and the text, across the full card width
+.mw-articleguidance-outlines__card-stat-line {
+	display: flex;
+	grid-column: 1 / -1;
+	align-items: center;
+	margin-top: @spacing-50;
+	color: @color-subtle;
+	font-size: @font-size-small;
+	white-space: nowrap;
+}
 
-	.cdx-card__text__description {
-		-webkit-line-clamp: 2;
-	}
+// The margins take the place of flexbox gap, which Safari 14 does not support
+.mw-articleguidance-outlines__card-stats {
+	display: inline-flex;
+	align-items: center;
+	min-width: 0;
+	margin-right: @spacing-50;
 
-	.cdx-card__text__supporting-text {
-		margin-top: auto;
+	> :last-child {
+		overflow: hidden;
+		text-overflow: ellipsis;
 	}
+}
+
+.mw-articleguidance-outlines__card-stats-icon {
+	.cdx-mixin-css-icon( @cdx-icon-chart, @color-subtle, @size-icon-small );
+	flex-shrink: 0;
+	margin-right: @spacing-25;
+}
+
+// The action stays on the right, also when there are no stats. It is only one line tall, like
+// the stats. The stat line class makes the selector more specific than the Codex button styles.
+.mw-articleguidance-outlines__card-stat-line .mw-articleguidance-outlines__card-action {
+	min-height: 0;
+	margin-left: auto;
+	padding-top: 0;
+	padding-bottom: 0;
 }
 
 // The asterisk matches article-type="*", which applies to all article types

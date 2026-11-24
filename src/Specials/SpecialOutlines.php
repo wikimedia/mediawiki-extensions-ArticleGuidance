@@ -6,10 +6,12 @@ namespace MediaWiki\Extension\ArticleGuidance\Specials;
 
 use MediaWiki\Config\Config;
 use MediaWiki\Exception\ErrorPageError;
+use MediaWiki\Extension\ArticleGuidance\Percent;
 use MediaWiki\Extension\ArticleGuidance\Services\CommonsThumb;
 use MediaWiki\Extension\ArticleGuidance\Services\FeatureState;
 use MediaWiki\Extension\ArticleGuidance\Services\OutlinePageNamer;
 use MediaWiki\Extension\ArticleGuidance\Services\OutlineService;
+use MediaWiki\Extension\ArticleGuidance\Services\OutlineStatsLookup;
 use MediaWiki\Extension\ArticleGuidance\Services\WikidataInfoFetcher;
 use MediaWiki\Extension\ArticleGuidance\Services\WikidataUrls;
 use MediaWiki\Html\Html;
@@ -33,6 +35,12 @@ class SpecialOutlines extends SpecialPage {
 	private const THUMBNAIL_WIDTH = 120;
 	private const LARGE_THUMBNAIL_WIDTH = 250;
 
+	/** Number of most requested suggested types that show first */
+	private const HIGH_DEMAND_COUNT = 3;
+
+	/** @var array<int|string,array{created:int,deletionRate:?float}>|null From OutlineStatsLookup */
+	private ?array $outlineStats = null;
+
 	public function __construct(
 		private readonly OutlineService $outlineService,
 		private readonly WikidataUrls $wikidataUrls,
@@ -41,6 +49,7 @@ class SpecialOutlines extends SpecialPage {
 		private readonly Config $config,
 		private readonly OutlinePageNamer $outlinePageNamer,
 		private readonly FeatureState $featureState,
+		private readonly OutlineStatsLookup $outlineStatsLookup,
 	) {
 		parent::__construct( 'Outlines' );
 	}
@@ -118,9 +127,19 @@ class SpecialOutlines extends SpecialPage {
 		// so the wiki has not customized it yet.
 		$genericCustomized = !( $genericOutline['default'] ?? false );
 
+		$requestCounts = array_intersect_key(
+			$this->outlineStatsLookup->getSuggestedTypeCounts(),
+			array_fill_keys( $missing, true )
+		);
+		$demandRanks = array_flip( $this->getMostRequested( $requestCounts, $missingInfo ) );
 		$suggestedCards = [];
 		foreach ( $missing as $qId ) {
-			$suggestedCards[] = $this->buildSuggestedCard( $qId, $missingInfo[$qId] ?? [] );
+			$suggestedCards[] = $this->buildSuggestedCard(
+				$qId,
+				$missingInfo[$qId] ?? [],
+				$demandRanks[$qId] ?? null,
+				$requestCounts[$qId] ?? 0
+			);
 		}
 		$genericCard = $genericCustomized
 			? $this->renderCustomizedGenericCard( $genericOutline )
@@ -173,7 +192,8 @@ class SpecialOutlines extends SpecialPage {
 	/**
 	 * @param string $heading Plain-text heading
 	 * @param string $subtext Plain-text intro under the heading (empty to omit)
-	 * @param array[] $cards Cards from buildOutlineCard() or buildSuggestedCard()
+	 * @param array[] $cards Cards from buildOutlineCard() or buildSuggestedCard(). Ranked cards
+	 *  come first, by rank, and then the other cards by label.
 	 * @param string $lastCardHtml HTML of a card to show after the sorted cards (empty to omit)
 	 * @param bool $collapsible Show two rows of cards until the user expands the grid
 	 * @return string HTML
@@ -185,7 +205,10 @@ class SpecialOutlines extends SpecialPage {
 		string $lastCardHtml,
 		bool $collapsible = false
 	): string {
-		usort( $cards, static fn ( array $a, array $b ): int => strcasecmp( $a['sortKey'], $b['sortKey'] ) );
+		usort( $cards, static fn ( array $a, array $b ): int =>
+			( ( $a['rank'] ?? PHP_INT_MAX ) <=> ( $b['rank'] ?? PHP_INT_MAX ) )
+				?: strcasecmp( $a['sortKey'], $b['sortKey'] )
+		);
 
 		$html = Html::element( 'h2', [], $heading );
 		if ( $subtext !== '' ) {
@@ -371,42 +394,108 @@ class SpecialOutlines extends SpecialPage {
 				(string)( $outline['thumbnail'] ?? '' ),
 				$label,
 				(string)( $outline['description'] ?? '' ),
-				$pageTitle?->getLocalURL()
+				$pageTitle?->getLocalURL(),
+				statLineHtml: $this->renderStatLine(
+					$this->renderStats( $this->getOutlineStats()[$outline['pageId']] ?? null )
+				)
 			),
 		];
+	}
+
+	/**
+	 * Find the suggested types that the most articles with the generic guidance were about.
+	 *
+	 * @param array<string,int> $requestCounts Article counts of the suggested types, keyed by Q ID
+	 * @param array<string,array> $info Wikidata labels by Q ID, if known
+	 * @return string[] Q IDs of the HIGH_DEMAND_COUNT types with the most articles, from the highest count
+	 */
+	private function getMostRequested( array $requestCounts, array $info ): array {
+		$rankedQIds = array_map( 'strval', array_keys( $requestCounts ) );
+		usort(
+			$rankedQIds,
+			static fn ( string $a, string $b ): int => ( $requestCounts[$b] <=> $requestCounts[$a] ) ?: strcasecmp(
+				self::getSuggestedLabel( $a, $info[$a] ?? [] ),
+				self::getSuggestedLabel( $b, $info[$b] ?? [] )
+			)
+		);
+		return array_slice( $rankedQIds, 0, self::HIGH_DEMAND_COUNT );
 	}
 
 	/**
 	 * @param string $qId Suggested article type with no outline
 	 * @param array $info Wikidata label, description, and image, if known
-	 * @return array{sortKey: string, html: string}
+	 * @param int|null $demandRank Rank from 0 in getMostRequested(), or null when the type is not
+	 *  one of the most requested
+	 * @param int $requestCount Number of articles about the type that used the generic guidance
+	 * @return array{sortKey: string, rank: ?int, html: string}
 	 */
-	private function buildSuggestedCard( string $qId, array $info ): array {
+	private function buildSuggestedCard( string $qId, array $info, ?int $demandRank, int $requestCount ): array {
 		$label = self::getSuggestedLabel( $qId, $info );
+		$statsHtml = $requestCount > 0
+			? Html::element(
+				'span',
+				[],
+				$this->msg( 'articleguidance-outlines-requested' )->numParams( $requestCount )->text()
+			)
+			: '';
 
 		return [
 			'sortKey' => $label,
+			'rank' => $demandRank,
 			'html' => $this->renderCard(
 				(string)( $info['image'] ?? '' ),
 				$label,
 				(string)( $info['description'] ?? '' ),
 				null,
-				false,
-				[ 'mw-articleguidance-outlines__card--suggested' ],
-				$this->renderCreateLink( $this->getPageTitle( $qId )->getLocalURL() )
+				statLineHtml: $this->renderStatLine(
+					$statsHtml,
+					$this->renderAction( $this->getPageTitle( $qId )->getLocalURL(), 'create' )
+				)
 			),
 		];
 	}
 
 	/**
-	 * @param string $url URL of the page that creates the outline
-	 * @return string HTML
+	 * @param string $statsHtml HTML of the stats, on the left (empty to omit)
+	 * @param string $actionHtml HTML of the action button, on the right (empty to omit)
+	 * @return string HTML of the line under the thumbnail and the text, or empty when it has no content
 	 */
-	private function renderCreateLink( string $url ): string {
+	private function renderStatLine( string $statsHtml, string $actionHtml = '' ): string {
+		if ( $statsHtml !== '' ) {
+			$statsHtml = Html::rawElement(
+				'span',
+				[ 'class' => 'mw-articleguidance-outlines__card-stats' ],
+				// The icon is decorative: the text says what the numbers are
+				Html::element( 'span', [
+					'class' => 'mw-articleguidance-outlines__card-stats-icon',
+					'aria-hidden' => 'true',
+				] ) . $statsHtml
+			);
+		}
+		if ( $statsHtml === '' && $actionHtml === '' ) {
+			return '';
+		}
+		return Html::rawElement(
+			'div',
+			[ 'class' => 'mw-articleguidance-outlines__card-stat-line' ],
+			$statsHtml . $actionHtml
+		);
+	}
+
+	/**
+	 * @param string $url Link target
+	 * @param string $messageKey Message of the button label
+	 * @return string HTML of a quiet progressive link button
+	 */
+	private function renderAction( string $url, string $messageKey ): string {
 		return Html::element(
 			'a',
-			[ 'href' => $url ],
-			$this->msg( 'articleguidance-outlines-suggested-create' )->text()
+			[
+				'href' => $url,
+				'class' => 'cdx-button cdx-button--fake-button cdx-button--fake-button--enabled ' .
+					'cdx-button--action-progressive cdx-button--weight-quiet mw-articleguidance-outlines__card-action',
+			],
+			$this->msg( $messageKey )->text()
 		);
 	}
 
@@ -436,13 +525,16 @@ class SpecialOutlines extends SpecialPage {
 			$this->msg( 'articleguidance-outlines-generic-description' )->text(),
 			$pageTitle?->getLocalURL(),
 			false,
-			[ 'mw-articleguidance-outlines__card--generic' ]
+			[ 'mw-articleguidance-outlines__card--generic' ],
+			statLineHtml: $this->renderStatLine(
+				$this->renderStats( $this->getOutlineStats()[OutlineService::GENERIC_ARTICLE_TYPE] ?? null )
+			)
 		);
 	}
 
 	/**
-	 * The wiki has no generic outline and uses the default generic guidance. The
-	 * card links to Special:Outlines/*, which shows that guidance and creates the outline.
+	 * The wiki has no generic outline and uses the default generic guidance. Its
+	 * action links to Special:Outlines/*, which shows that guidance and creates the outline.
 	 *
 	 * @return string HTML
 	 */
@@ -453,32 +545,41 @@ class SpecialOutlines extends SpecialPage {
 			$this->msg( 'articleguidance-outlines-generic-description' )->text(),
 			null,
 			false,
-			[ 'mw-articleguidance-outlines__card--generic', 'mw-articleguidance-outlines__card--suggested' ],
-			$this->renderCreateLink( $this->getPageTitle( OutlineService::GENERIC_ARTICLE_TYPE )->getLocalURL() )
+			[ 'mw-articleguidance-outlines__card--generic' ],
+			statLineHtml: $this->renderStatLine(
+				$this->renderStats( $this->getOutlineStats()[OutlineService::GENERIC_ARTICLE_TYPE] ?? null ),
+				$this->renderAction(
+					$this->getPageTitle( OutlineService::GENERIC_ARTICLE_TYPE )->getLocalURL(),
+					'create'
+				)
+			)
 		);
 	}
 
 	/**
-	 * Build a Codex CSS-only card. A card with a URL is a link card.
+	 * Build a Codex CSS-only card.
 	 *
 	 * @param string $thumbnailUrl Image URL from CommonsThumb, or empty for a placeholder
 	 * @param string $label Plain-text title
 	 * @param string $description Plain-text description (empty to omit)
-	 * @param string|null $url Link target of the card, or null for a card that is not a link
+	 * @param string|null $titleUrl Link target of the title, or null for a title that is not a link
 	 * @param bool $large Whether the card has a large thumbnail and all of its text
 	 * @param string[] $extraClasses Additional CSS classes for the card
-	 * @param string $metaHtml Pre-escaped HTML for the supporting text (empty to omit).
-	 *   It must not hold a link if the card has a URL.
+	 * @param string $metaHtml Pre-escaped HTML for the supporting text under the description
+	 *   (empty to omit)
+	 * @param string $statLineHtml Pre-escaped HTML of the line at the bottom of the card, from
+	 *   renderStatLine() (empty to omit)
 	 * @return string HTML
 	 */
 	private function renderCard(
 		string $thumbnailUrl,
 		string $label,
 		string $description,
-		?string $url,
+		?string $titleUrl,
 		bool $large = false,
 		array $extraClasses = [],
-		string $metaHtml = ''
+		string $metaHtml = '',
+		string $statLineHtml = ''
 	): string {
 		if ( $thumbnailUrl !== '' ) {
 			$width = $large ? self::LARGE_THUMBNAIL_WIDTH : self::THUMBNAIL_WIDTH;
@@ -495,7 +596,11 @@ class SpecialOutlines extends SpecialPage {
 			);
 		}
 
-		$text = Html::element( 'span', [ 'class' => 'cdx-card__text__title' ], $label );
+		$text = Html::rawElement(
+			'span',
+			[ 'class' => 'cdx-card__text__title' ],
+			$titleUrl !== null ? Html::element( 'a', [ 'href' => $titleUrl ], $label ) : htmlspecialchars( $label )
+		);
 		if ( $description !== '' ) {
 			$text .= Html::element( 'span', [ 'class' => 'cdx-card__text__description' ], $description );
 		}
@@ -509,18 +614,54 @@ class SpecialOutlines extends SpecialPage {
 				'cdx-card--thumbnail-size-large',
 				'mw-articleguidance-outlines__card',
 				$large ? 'mw-articleguidance-outlines__card--large' : null,
-				$url !== null ? 'cdx-card--is-link' : null,
 				...$extraClasses,
 			],
 		];
-		if ( $url !== null ) {
-			$attributes['href'] = $url;
-		}
 		return Html::rawElement(
-			$url !== null ? 'a' : 'div',
+			'div',
 			$attributes,
 			Html::rawElement( 'span', [ 'class' => 'cdx-thumbnail cdx-card__thumbnail' ], $thumbnail ) .
-				Html::rawElement( 'span', [ 'class' => 'cdx-card__text' ], $text )
+				Html::rawElement( 'span', [ 'class' => 'cdx-card__text' ], $text ) .
+				$statLineHtml
+		);
+	}
+
+	/**
+	 * @return array<int|string,array{created:int,deletionRate:?float}> See
+	 *  OutlineStatsLookup::getOutlineStats()
+	 */
+	private function getOutlineStats(): array {
+		$this->outlineStats ??= $this->outlineStatsLookup->getOutlineStats();
+		return $this->outlineStats;
+	}
+
+	/**
+	 * @param array{created:int,deletionRate:?float}|null $stats Stats from OutlineStatsLookup
+	 * @return string HTML of the stats for the supporting text of the card, or empty when there
+	 *  are no stats
+	 */
+	private function renderStats( ?array $stats ): string {
+		if ( $stats === null ) {
+			return '';
+		}
+
+		if ( $stats['deletionRate'] === null ) {
+			return Html::element(
+				'span',
+				[],
+				$this->msg( 'articleguidance-outlines-stats-created' )->numParams( $stats['created'] )->text()
+			);
+		}
+		return Html::element(
+			'span',
+			[
+				'title' => $this->msg( 'articleguidance-outlines-stats-deletion-tooltip' )
+					->numParams( $this->outlineStatsLookup->getDeletionRateMinAgeDays() )
+					->text(),
+			],
+			$this->msg( 'articleguidance-outlines-stats-created-deletion' )
+				->numParams( $stats['created'], Percent::fromShare( $stats['deletionRate'] ) )
+				->text()
 		);
 	}
 

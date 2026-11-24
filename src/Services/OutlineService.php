@@ -358,6 +358,7 @@ class OutlineService {
 			);
 			$outlines[] = [
 				'title' => $member->getPrefixedText(),
+				'pageId' => $pageId,
 				'label' => $label,
 				'description' => $description ?? '',
 				'articleTypes' => array_map(
@@ -407,6 +408,7 @@ class OutlineService {
 	private function buildDefaultGenericOutline(): array {
 		return [
 			'title' => self::DEFAULT_GENERIC_OUTLINE_TITLE,
+			'pageId' => null,
 			'label' => '',
 			'description' => '',
 			'articleTypes' => [],

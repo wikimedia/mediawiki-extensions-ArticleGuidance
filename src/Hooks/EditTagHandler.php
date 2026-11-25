@@ -25,7 +25,7 @@ class EditTagHandler implements
 	RecentChange_saveHook,
 	RevisionFromEditCompleteHook
 {
-	private const TAG = 'articleguidance';
+	public const TAG = 'articleguidance';
 	private const API_PARAM = 'articleguidance';
 	// Both session values are maps keyed by prefixed title. The value carries the
 	// selected Wikidata item Q-id, the outline title and page ID, the matched outline

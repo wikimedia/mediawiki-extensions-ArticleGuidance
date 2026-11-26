@@ -115,7 +115,7 @@ class SpecialOutlines extends SpecialPage {
 		$outlineCount = count( $outlineCards ) + ( $genericCustomized ? 1 : 0 );
 		if ( $outlineCount > 0 ) {
 			$out->addHTML( $this->renderSection(
-				$this->msg( 'articleguidance-outlines-heading' )->numParams( $outlineCount )->text(),
+				$this->msg( 'articleguidance-outlines-heading' )->text(),
 				'',
 				$outlineCards,
 				$genericCustomized ? $genericCard : ''
@@ -126,12 +126,13 @@ class SpecialOutlines extends SpecialPage {
 			// The generic outline is a suggestion too, so it counts in the coverage
 			$suggestedTotal = count( $suggestedTypes ) + 1;
 			$out->addHTML( $this->renderSection(
-				$this->msg( 'articleguidance-outlines-suggested-heading' )->numParams( $suggestedCount )->text(),
+				$this->msg( 'articleguidance-outlines-suggested-heading' )->text(),
 				$this->msg( 'articleguidance-outlines-suggested-subtext' )
 					->numParams( $suggestedTotal - $suggestedCount, $suggestedTotal )
 					->text(),
 				$suggestedCards,
-				$genericCustomized ? '' : $genericCard
+				$genericCustomized ? '' : $genericCard,
+				true
 			) );
 		}
 
@@ -160,9 +161,16 @@ class SpecialOutlines extends SpecialPage {
 	 * @param string $subtext Plain-text intro under the heading (empty to omit)
 	 * @param array[] $cards Cards from buildOutlineCard() or buildSuggestedCard()
 	 * @param string $lastCardHtml HTML of a card to show after the sorted cards (empty to omit)
+	 * @param bool $collapsible Show two rows of cards until the user expands the grid
 	 * @return string HTML
 	 */
-	private function renderSection( string $heading, string $subtext, array $cards, string $lastCardHtml ): string {
+	private function renderSection(
+		string $heading,
+		string $subtext,
+		array $cards,
+		string $lastCardHtml,
+		bool $collapsible = false
+	): string {
 		usort( $cards, static fn ( array $a, array $b ): int => strcasecmp( $a['sortKey'], $b['sortKey'] ) );
 
 		$html = Html::element( 'h2', [], $heading );
@@ -171,7 +179,10 @@ class SpecialOutlines extends SpecialPage {
 		}
 		return $html . Html::rawElement(
 			'div',
-			[ 'class' => 'mw-articleguidance-outlines__grid' ],
+			[ 'class' => [
+				'mw-articleguidance-outlines__grid',
+				'mw-articleguidance-outlines__grid--collapsible' => $collapsible,
+			] ],
 			implode( '', array_column( $cards, 'html' ) ) . $lastCardHtml
 		);
 	}
@@ -349,9 +360,24 @@ class SpecialOutlines extends SpecialPage {
 				(string)( $info['image'] ?? '' ),
 				$label,
 				(string)( $info['description'] ?? '' ),
-				$this->getPageTitle( $qId )->getLocalURL()
+				null,
+				false,
+				[ 'mw-articleguidance-outlines__card--suggested' ],
+				$this->renderCreateLink( $this->getPageTitle( $qId )->getLocalURL() )
 			),
 		];
+	}
+
+	/**
+	 * @param string $url URL of the page that creates the outline
+	 * @return string HTML
+	 */
+	private function renderCreateLink( string $url ): string {
+		return Html::element(
+			'a',
+			[ 'href' => $url ],
+			$this->msg( 'articleguidance-outlines-suggested-create' )->text()
+		);
 	}
 
 	/**
@@ -386,7 +412,7 @@ class SpecialOutlines extends SpecialPage {
 
 	/**
 	 * The wiki has no generic outline and uses the default generic guidance. The
-	 * card links to Special:Outlines/*, which shows that guidance.
+	 * card links to Special:Outlines/*, which shows that guidance and creates the outline.
 	 *
 	 * @return string HTML
 	 */
@@ -395,9 +421,10 @@ class SpecialOutlines extends SpecialPage {
 			'',
 			$this->msg( 'articleguidance-outlines-generic-label' )->text(),
 			$this->msg( 'articleguidance-outlines-generic-description' )->text(),
-			$this->getPageTitle( OutlineService::GENERIC_ARTICLE_TYPE )->getLocalURL(),
+			null,
 			false,
-			[ 'mw-articleguidance-outlines__card--generic' ]
+			[ 'mw-articleguidance-outlines__card--generic', 'mw-articleguidance-outlines__card--suggested' ],
+			$this->renderCreateLink( $this->getPageTitle( OutlineService::GENERIC_ARTICLE_TYPE )->getLocalURL() )
 		);
 	}
 

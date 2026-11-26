@@ -20,6 +20,17 @@
 	grid-auto-rows: 1fr;
 	gap: @spacing-75;
 	margin-bottom: @spacing-150;
+
+	// Codex cards set a display value, which overrides the hidden attribute
+	> [ hidden ] {
+		display: none;
+	}
+}
+
+// The grid keeps its bottom margin, so the button moves up close to the cards
+.mw-articleguidance-outlines__expand {
+	margin-top: -@spacing-75;
+	margin-bottom: @spacing-150;
 }
 
 .mw-articleguidance-outlines__card {
@@ -45,6 +56,23 @@
 		overflow: hidden;
 		-webkit-box-orient: vertical;
 		-webkit-line-clamp: 3;
+	}
+}
+
+// The link takes the place of one line of description, so the card keeps its height
+.mw-articleguidance-outlines__card--suggested {
+	.cdx-card__text {
+		display: flex;
+		flex-direction: column;
+		align-self: stretch;
+	}
+
+	.cdx-card__text__description {
+		-webkit-line-clamp: 2;
+	}
+
+	.cdx-card__text__supporting-text {
+		margin-top: auto;
 	}
 }
 

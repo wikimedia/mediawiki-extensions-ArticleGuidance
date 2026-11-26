@@ -3,8 +3,8 @@
 /**
  * Builds the wikitext of an outline page from a set of selected example
  * articles, by extracting what they have in common:
- * section headings, the infobox template and its commonly-filled fields, the
- * most common category, and the domains that their references cite most.
+ * section headings, the infobox template and its commonly-filled fields, and the
+ * domains that their references cite most.
  *
  * The lead sentence is derived by slotting each example's own infobox values
  * out of its opening sentence, so the shared wording remains and the
@@ -21,12 +21,16 @@
  * approximate.
  */
 
-const { fetchWikitext, getCategoryNames } = require( './api/Wikipedia.js' );
+const { fetchWikitext } = require( './api/Wikipedia.js' );
 const { clusterByStructure, dominantArchetype } = require( './archetypes.js' );
 
 // A dimension is kept when it appears in at least this fraction of the articles.
 const SECTION_THRESHOLD = 0.5;
+// A short skeleton keeps the draft on the sections that matter most
+const MAX_SECTIONS = 3;
 const INFOBOX_FIELD_THRESHOLD = 0.5;
+// A short infobox keeps the draft on the fields that most examples fill
+const MAX_INFOBOX_PARAMS = 8;
 // Short description, date format and coordinate templates have fewer named
 // parameters than an infobox.
 const MIN_INFOBOX_PARAMS = 3;
@@ -68,6 +72,22 @@ const TEMPLATE_STRIP_PASSES = 5;
 // heading) keeps appendix handling language-independent.
 const REFERENCES_MARKER_RE =
 	/<references[\s/>]|\{\{\s*(?:reflist|references|référence|références|referencias|listaref|notelist|note ?list|reflista|przypisy|referències|refbegin)\b/i;
+// Lists of explanatory notes and bibliographies. They are appendices, but the
+// references of the user do not go there.
+const SECONDARY_LIST_MARKER_RE = /^\{\{\s*(?:notelist|note ?list|refbegin)\b/i;
+// A reference list with a group holds notes. The <references> tag uses the
+// "group" attribute in all languages. Templates can use a localized parameter name.
+const REFERENCE_GROUP_RE = /^<[^>]*\sgroup\s*=|\|\s*(?:group|groupe|grupo|gruppe|grupa|gruppo|groep|grup)\s*=/i;
+
+// Digits of the scripts that Wikipedias write years in. Without Unicode property
+// escapes, each script needs its own range.
+const DIGITS = '0-9\u0660-\u0669\u06F0-\u06F9\u0966-\u096F\u09E6-\u09EF\u0A66-\u0A6F' +
+	'\u0AE6-\u0AEF\u0B66-\u0B6F\u0BE6-\u0BEF\u0C66-\u0C6F\u0CE6-\u0CEF\u0D66-\u0D6F' +
+	'\u0E50-\u0E59\u0ED0-\u0ED9\u0F20-\u0F29\u1040-\u1049\u17E0-\u17E9\uFF10-\uFF19';
+// Slot name of a year in the lead sentence. buildOutline() shows a localized placeholder.
+const YEAR_SLOT = 'year';
+// A number of exactly four digits. The first group holds the character before it.
+const YEAR_PATTERN = '(^|[^' + DIGITS + '])([' + DIGITS + ']{4})(?![' + DIGITS + '])';
 
 /**
  * Strip light wiki markup (bold/italic, links, tags) from heading text.
@@ -194,6 +214,31 @@ function isReferencesSection( body ) {
 }
 
 /**
+ * Whether a section holds the main reference list, as opposed to a list of
+ * notes or a bibliography.
+ *
+ * @param {string} body
+ * @return {boolean}
+ */
+function isMainReferencesSection( body ) {
+	const markerRe = new RegExp( REFERENCES_MARKER_RE.source, 'gi' );
+	let match;
+	while ( ( match = markerRe.exec( body ) ) !== null ) {
+		let end;
+		if ( body[ match.index ] === '<' ) {
+			end = body.indexOf( '>', match.index ) + 1;
+		} else {
+			end = findTemplateEnd( body, match.index );
+		}
+		const marker = body.slice( match.index, end > 0 ? end : body.length );
+		if ( !SECONDARY_LIST_MARKER_RE.test( marker ) && !REFERENCE_GROUP_RE.test( marker ) ) {
+			return true;
+		}
+	}
+	return false;
+}
+
+/**
  * Whether a list item is essentially a bare link (a wikilink or external link
  * with little trailing text) — the shape of "See also" / "External links" items,
  * as opposed to data rows like a filmography ("[[Film]] (1972) as Role").
@@ -251,32 +296,6 @@ function isLinkListSection( body ) {
 		}
 	} );
 	return listLines >= 2 && linkOnly >= Math.ceil( listLines * 0.6 ) && proseLines <= 1;
-}
-
-/**
- * Extract the names of the categories of an article.
- *
- * @param {string} wikitext
- * @param {string[]} namespaceNames Names of the category namespace of the wiki
- * @return {string[]}
- */
-function extractCategories( wikitext, namespaceNames ) {
-	const categories = [];
-	const prefixes = namespaceNames
-		.map( ( name ) => mw.util.escapeRegExp( name ).replace( /[ _]+/g, '[ _]+' ) )
-		.join( '|' );
-	const re = new RegExp(
-		'\\[\\[\\s*(?:' + prefixes + ')\\s*:([^\\]|#]+)(?:#[^\\]|]*)?(?:\\|[^\\]]*)?\\]\\]',
-		'gi'
-	);
-	let match;
-	while ( ( match = re.exec( wikitext ) ) !== null ) {
-		const name = match[ 1 ].trim();
-		if ( name !== '' ) {
-			categories.push( name );
-		}
-	}
-	return categories;
 }
 
 /**
@@ -520,23 +539,27 @@ function contentHeadingKeys( sections ) {
 }
 
 /**
- * Determine the common content sections across the articles, excluding appendix
- * sections (references / link lists), and detect the references heading.
+ * Determine the most common content sections across the articles, excluding
+ * appendix sections (references / link lists), and detect the references heading.
  *
  * @param {Array<Array<{heading: string, body: string}>>} perArticleSections
  * @param {number} minCount Minimum articles a section must appear in
  * @return {{ body: Array<{heading: string}>, referencesHeading: (string|null) }}
- *   Common content-section headings and the detected references heading
+ *   Up to MAX_SECTIONS common content-section headings in document order, and the
+ *   detected references heading
  */
 function aggregateSections( perArticleSections, minCount ) {
 	const stats = {};
 	const referencesSurfaces = {};
+	const otherListSurfaces = {};
 	perArticleSections.forEach( ( sections ) => {
 		const seen = {};
 		sections.forEach( ( section, index ) => {
 			if ( isReferencesSection( section.body ) ) {
-				referencesSurfaces[ section.heading ] =
-					( referencesSurfaces[ section.heading ] || 0 ) + 1;
+				const surfaces = isMainReferencesSection( section.body ) ?
+					referencesSurfaces :
+					otherListSurfaces;
+				surfaces[ section.heading ] = ( surfaces[ section.heading ] || 0 ) + 1;
 				return;
 			}
 			if ( isLinkListSection( section.body ) ) {
@@ -561,16 +584,22 @@ function aggregateSections( perArticleSections, minCount ) {
 		} );
 	} );
 
+	const byPosition = ( a, b ) => median( stats[ a ].indices ) - median( stats[ b ].indices );
 	const body = Object.keys( stats )
 		.filter( ( key ) => stats[ key ].count >= minCount )
-		.sort( ( a, b ) => {
-			const diff = median( stats[ a ].indices ) - median( stats[ b ].indices );
-			return diff !== 0 ? diff : stats[ b ].count - stats[ a ].count;
-		} )
+		.sort( ( a, b ) => stats[ b ].count - stats[ a ].count || byPosition( a, b ) )
+		.slice( 0, MAX_SECTIONS )
+		.sort( ( a, b ) => byPosition( a, b ) || stats[ b ].count - stats[ a ].count )
 		.map( ( key ) => ( { heading: mostFrequentSurface( stats[ key ].surfaces ) } ) );
 
-	const referencesHeading = Object.keys( referencesSurfaces ).length ?
-		mostFrequentSurface( referencesSurfaces ) : null;
+	// The template of the main list can be unknown. A notes heading is then still in
+	// the language of the wiki, which the English fallback of buildOutline() is not.
+	let referencesHeading = null;
+	if ( Object.keys( referencesSurfaces ).length ) {
+		referencesHeading = mostFrequentSurface( referencesSurfaces );
+	} else if ( Object.keys( otherListSurfaces ).length ) {
+		referencesHeading = mostFrequentSurface( otherListSurfaces );
+	}
 
 	return { body: body, referencesHeading: referencesHeading };
 }
@@ -609,32 +638,37 @@ function aggregateInfobox( perArticleInfoboxes ) {
 	}
 
 	const paramCounts = {};
+	const paramIndices = {};
 	const paramOrder = [];
 	perArticleInfoboxes.forEach( ( infobox ) => {
 		if ( !infobox || infobox.name.toLowerCase().replace( /\s+/g, ' ' ).trim() !== dominant ) {
 			return;
 		}
 		const seen = {};
-		infobox.params.forEach( ( param ) => {
+		infobox.params.forEach( ( param, index ) => {
 			if ( seen[ param ] ) {
 				return;
 			}
 			seen[ param ] = true;
 			if ( paramCounts[ param ] === undefined ) {
 				paramCounts[ param ] = 0;
+				paramIndices[ param ] = [];
 				paramOrder.push( param );
 			}
 			paramCounts[ param ]++;
+			paramIndices[ param ].push( index );
 		} );
 	} );
 
 	const minCount = Math.max( 1, Math.ceil( dominantCount * INFOBOX_FIELD_THRESHOLD ) );
+	// The fields keep the order that the examples usually write them in
 	const params = paramOrder
 		.filter( ( param ) => paramCounts[ param ] >= minCount )
-		.sort( ( a, b ) => {
-			const diff = paramCounts[ b ] - paramCounts[ a ];
-			return diff !== 0 ? diff : paramOrder.indexOf( a ) - paramOrder.indexOf( b );
-		} );
+		.sort( ( a, b ) => paramCounts[ b ] - paramCounts[ a ] )
+		.slice( 0, MAX_INFOBOX_PARAMS )
+		.sort( ( a, b ) => median( paramIndices[ a ] ) - median( paramIndices[ b ] ) ||
+			paramCounts[ b ] - paramCounts[ a ] ||
+			paramOrder.indexOf( a ) - paramOrder.indexOf( b ) );
 
 	return { name: mostFrequentSurface( nameSurfaces[ dominant ] ), params: params };
 }
@@ -795,6 +829,18 @@ function templatizeSentence( sentence, values ) {
 		found.push( { slot: candidate.slot, start: start, end: end } );
 	} );
 
+	// Infoboxes often hold the year in a date template, so years are found by shape
+	const yearRe = new RegExp( YEAR_PATTERN, 'g' );
+	let yearMatch;
+	while ( ( yearMatch = yearRe.exec( base ) ) !== null ) {
+		const start = yearMatch.index + yearMatch[ 1 ].length;
+		const end = start + yearMatch[ 2 ].length;
+		if ( !claimed.some( ( range ) => start < range[ 1 ] && end > range[ 0 ] ) ) {
+			claimed.push( [ start, end ] );
+			found.push( { slot: YEAR_SLOT, start: start, end: end } );
+		}
+	}
+
 	// Apply from the end, so earlier positions stay valid.
 	let text = base;
 	found.slice().sort( ( a, b ) => b.start - a.start ).forEach( ( item ) => {
@@ -807,19 +853,57 @@ function templatizeSentence( sentence, values ) {
 }
 
 /**
+ * The start that all the sentences share, cut at the end of a word, and followed
+ * by an ellipsis.
+ *
+ * @param {string[]} texts Templatized sentences
+ * @return {string} The shared opening, or '' when it does not go past the name
+ */
+function sharedOpening( texts ) {
+	let prefix = texts.reduce( ( common, text ) => {
+		let length = 0;
+		while ( length < common.length && common[ length ] === text[ length ] ) {
+			length++;
+		}
+		return common.slice( 0, length );
+	} );
+	const usesSpaces = /\s/.test( prefix );
+	const endsAtWord = /\s$/.test( prefix ) ||
+		texts.every( ( text ) => text.length === prefix.length || /\s/.test( text[ prefix.length ] ) );
+	// Languages that do not separate words with spaces keep the shared characters
+	if ( usesSpaces && !endsAtWord ) {
+		prefix = prefix.slice( 0, prefix.search( /\s\S*$/ ) );
+	}
+	const slotStart = prefix.lastIndexOf( '[' );
+	if ( slotStart > prefix.lastIndexOf( ']' ) ) {
+		prefix = prefix.slice( 0, slotStart );
+	}
+	prefix = prefix.replace( /[\s,;:(（、，]+$/, '' );
+
+	const nameIndex = prefix.indexOf( '[name]' );
+	const afterName = nameIndex === -1 ? '' : prefix.slice( nameIndex + '[name]'.length )
+		.replace( /\[[^\]]*\]/g, '' )
+		.replace( /[\s.,;:!?'"()（）、，。]/g, '' );
+	if ( afterName === '' ) {
+		return '';
+	}
+	return prefix + ( usesSpaces ? ' …' : '…' );
+}
+
+/**
  * Pick the lead pattern the examples agree on.
  *
  * Patterns are grouped by their slot sequence rather than by their exact
  * wording: articles of one type phrase the opening sentence differently but put
  * the same facts in the same order, so the sequence is what actually repeats.
- * The wording then comes from the shortest member of the winning group — the
- * least embellished way the examples say it.
+ * The wording is the opening that all the members of the winning group share,
+ * so the draft has no facts of one article.
  *
  * @param {Array<{text: string, slots: string[], title: string}>} leads Patterns
  *   of the articles that have a readable opening sentence
  * @param {number} total How many articles were read — the denominator of the
  *   share, so an article with no readable sentence counts against the pattern
- * @return {{ text: string, source: string, support: number, total: number }|null}
+ * @return {{ text: string, support: number, total: number }|null}
  *   null when no pattern is shared widely enough to offer
  */
 function aggregateLeadPattern( leads, total ) {
@@ -849,11 +933,12 @@ function aggregateLeadPattern( leads, total ) {
 	}
 
 	const group = groups[ bestKey ];
-	const representative = group.slice()
-		.sort( ( a, b ) => a.text.length - b.text.length )[ 0 ];
+	const opening = sharedOpening( group.map( ( lead ) => lead.text ) );
+	if ( opening === '' ) {
+		return null;
+	}
 	return {
-		text: representative.text,
-		source: representative.title,
+		text: opening,
 		support: group.length,
 		total: total
 	};
@@ -867,7 +952,6 @@ function aggregateLeadPattern( leads, total ) {
  * @param {string} data.label Human label for the type
  * @param {Object} data.sections { body: Array<{heading}>, referencesHeading }
  * @param {Object|null} data.infobox { name, params }
- * @param {Array<{value,count}>} data.categories Ranked categories
  * @param {Array<{value,count}>} data.domains Ranked external source domains
  * @param {Object|null} data.lead { text } lead pattern
  * @return {string} Outline-page wikitext
@@ -875,14 +959,9 @@ function aggregateLeadPattern( leads, total ) {
 function buildOutline( data ) {
 	const lines = [];
 
-	const topCategory = data.categories.length ? data.categories[ 0 ].value : '';
-	let tagOpen = '<article-guidance article-type="' + data.qId + '"';
-	if ( topCategory !== '' ) {
-		// A category name can contain a double quote
-		tagOpen += ' category="' + topCategory.replace( /"/g, '&quot;' ) + '"';
-	}
-	tagOpen += '>';
-	lines.push( tagOpen );
+	// The maintainer chooses the category. A guess from the examples can be wrong for
+	// all new articles (for example an award category).
+	lines.push( '<article-guidance article-type="' + data.qId + '" category="">' );
 	lines.push( '' );
 	lines.push( '<instructions>' );
 	lines.push( '</instructions>' );
@@ -906,7 +985,10 @@ function buildOutline( data ) {
 	}
 
 	if ( data.lead ) {
-		lines.push( data.lead.text.replace( '[name]', "'''[name]'''" ) );
+		const yearPlaceholder = '[' + mw.message( 'articleguidance-outlinebuilder-placeholder-year' ).text() + ']';
+		lines.push( data.lead.text
+			.replace( '[name]', "'''[name]'''" )
+			.split( '[' + YEAR_SLOT + ']' ).join( yearPlaceholder ) );
 	} else if ( data.label ) {
 		lines.push( "'''" + data.label + "'''" );
 	}
@@ -938,11 +1020,9 @@ function buildOutline( data ) {
 async function generateOutline( qId, label, articles ) {
 	const titles = articles.map( ( article ) => article.title );
 	const wikitextByTitle = await fetchWikitext( titles );
-	const categoryNames = await getCategoryNames();
 
 	const perArticleSections = [];
 	const perArticleInfoboxes = [];
-	const perArticleCategories = [];
 	const perArticleDomains = [];
 	const perArticleLeads = [];
 	titles.forEach( ( title ) => {
@@ -953,7 +1033,6 @@ async function generateOutline( qId, label, articles ) {
 		const infobox = extractInfobox( wikitext );
 		perArticleSections.push( extractSectionData( wikitext ) );
 		perArticleInfoboxes.push( infobox );
-		perArticleCategories.push( extractCategories( wikitext, categoryNames ) );
 		perArticleDomains.push( extractReferenceDomains( wikitext ) );
 		const sentence = extractLeadSentence( wikitext );
 		if ( sentence !== '' ) {
@@ -985,7 +1064,6 @@ async function generateOutline( qId, label, articles ) {
 		label: label,
 		sections: sections,
 		infobox: aggregateInfobox( perArticleInfoboxes ),
-		categories: rankByFrequency( perArticleCategories ),
 		// Ranked by how many articles cite the domain. buildOutline lists the top
 		// ones, and the maintainer curates them.
 		domains: rankByFrequency( perArticleDomains ).filter(
@@ -1003,5 +1081,7 @@ module.exports = {
 	templatizeSentence,
 	aggregateLeadPattern,
 	contentHeadingKeys,
+	aggregateSections,
+	aggregateInfobox,
 	extractReferenceDomains
 };

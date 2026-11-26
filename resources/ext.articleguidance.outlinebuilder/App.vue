@@ -429,7 +429,7 @@ module.exports = defineComponent( {
 
 .ext-articleguidance-outlinebuilder__intro {
 	max-width: 42em;
-	color: @color-subtle;
+	font-size: @font-size-large;
 }
 
 .ext-articleguidance-outlinebuilder__advanced {

@@ -5,9 +5,6 @@
 
 const sourceApiUrl = require( '../config.json' ).ArticleGuidanceOutlineBuilderSourceApi;
 
-// Namespace ID of categories
-const NS_CATEGORY = 14;
-
 let api = null;
 let siteInfoPromise = null;
 
@@ -25,27 +22,17 @@ function getApi() {
 }
 
 /**
- * @return {Promise<{siteId: string, categoryNames: string[]}>} Wiki ID of the
- *   source wiki (e.g. 'enwiki'), the key of its Wikidata sitelinks, and all the
- *   names of its category namespace
+ * @return {Promise<{siteId: string}>} Wiki ID of the source wiki (e.g. 'enwiki'),
+ *   the key of its Wikidata sitelinks
  */
 function getSiteInfo() {
 	if ( siteInfoPromise === null ) {
 		siteInfoPromise = Promise.resolve( getApi().get( {
 			action: 'query',
 			meta: 'siteinfo',
-			siprop: 'general|namespaces|namespacealiases'
+			siprop: 'general'
 		} ) ).then(
-			( data ) => {
-				const namespace = data.query.namespaces[ NS_CATEGORY ];
-				const categoryNames = [ namespace[ '*' ], namespace.canonical ];
-				data.query.namespacealiases.forEach( ( alias ) => {
-					if ( alias.id === NS_CATEGORY ) {
-						categoryNames.push( alias[ '*' ] );
-					}
-				} );
-				return { siteId: data.query.general.wikiid, categoryNames: categoryNames };
-			},
+			( data ) => ( { siteId: data.query.general.wikiid } ),
 			( error ) => {
 				// Try again on the next call
 				siteInfoPromise = null;
@@ -62,14 +49,6 @@ function getSiteInfo() {
  */
 function getSiteId() {
 	return getSiteInfo().then( ( info ) => info.siteId );
-}
-
-/**
- * @return {Promise<string[]>} Names of the category namespace of the source
- *   wiki: local, canonical and aliases
- */
-function getCategoryNames() {
-	return getSiteInfo().then( ( info ) => info.categoryNames );
 }
 
 /**
@@ -583,6 +562,5 @@ module.exports = {
 	searchByTemplate,
 	fetchArticleTemplates,
 	fetchWikibaseItems,
-	getCategoryNames,
 	getSiteId
 };

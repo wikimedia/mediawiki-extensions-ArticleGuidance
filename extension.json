@@ -665,6 +665,7 @@
 				"CdxMultiselectLookup"
 			],
 			"messages": [
+				"articleguidance-outlines-suggested-expand",
 				"articleguidance-outlines-custom-continue",
 				"articleguidance-outlines-custom-label",
 				"articleguidance-outlines-custom-placeholder",
@@ -744,6 +745,7 @@
 				"articleguidance-outlinebuilder-outlier-sections-high",
 				"articleguidance-outlinebuilder-outlier-size",
 				"articleguidance-outlinebuilder-generating",
+				"articleguidance-outlinebuilder-placeholder-year",
 				"articleguidance-outlinebuilder-no-results",
 				"articleguidance-outlinebuilder-col-title",
 				"articleguidance-outlinebuilder-col-size",

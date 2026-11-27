@@ -1,0 +1,18 @@
+{
+	"@metadata": {
+		"authors": [
+			"DaSupremo"
+		]
+	},
+	"articleguidance-desc": "E dey enable users to create articles thru a guided, assisted workflow",
+	"articleguidance-specialnewarticle-title": "Fresh article",
+	"articleguidance-specialnewarticle-title-placeholder": "Article title",
+	"articleguidance-specialnewarticle-loading": "Dey search...",
+	"articleguidance-specialnewarticle-checking": "Dey check...",
+	"articleguidance-specialnewarticle-no-results": "Dem no find subjects give \"$1\"",
+	"articleguidance-titleconflict-exists-warning": "An article dem title \"$1\" already dey exist.",
+	"articleguidance-specialnewarticle-edit-existing": "Edit article wey dey exist",
+	"articleguidance-specialnewarticle-disambiguation-title": "Wat be dis?",
+	"articleguidance-specialnewarticle-browse-outlines-link": "Make you pick a type instead",
+	"articleguidance-sources-title": "Make you add sources"
+}

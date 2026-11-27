@@ -1,0 +1,42 @@
+{
+	"@metadata": {
+		"authors": [
+			"Rooiratel"
+		]
+	},
+	"articleguidance-desc": "Stel gebruikers in staat om artikels te skep deur middel van 'n begeleide, ondersteunde werkvloei",
+	"articleguidance-specialnewarticle-title": "Nuwe artikel",
+	"articleguidance-specialnewarticle-title-placeholder": "Bladsytitel",
+	"articleguidance-specialnewarticle-loading": "Soek tans...",
+	"articleguidance-specialnewarticle-no-results": "Geen onderwerpe gevind vir \"$1\" nie",
+	"articleguidance-titleconflict-exists-warning": "Daar is reeds 'n artikel met die titel \"$1\".",
+	"articleguidance-specialnewarticle-edit-existing": "Wysig bestaande artikel",
+	"articleguidance-specialnewarticle-disambiguation-title": "Wat is dié?",
+	"articleguidance-specialnewarticle-browse-outlines-link": "Kies eerder 'n tipe",
+	"articleguidance-sources-title": "Voeg bronne by",
+	"articleguidance-sources-add-source": "Voeg bron by",
+	"articleguidance-sources-duplicate": "Hierdie bron is reeds bygevoeg",
+	"articleguidance-sources-continue": "Gaan voort",
+	"articleguidance-sources-helper": "Jy kan bronne byvoeg terwyl jy skryf.",
+	"articleguidance-sources-helper-required": "$1 artikels op hierdie wiki vereis bronne.",
+	"articleguidance-sources-unreliable-warning-title": "Nie aanbeveel deur die gemeenskap nie",
+	"articleguidance-sources-unreliable-warning-description": "Hierdie brontipe word selde vir hierdie artikeltipe aanvaar.",
+	"articleguidance-sources-tips-title": "Wenke vir $1 artikels",
+	"articleguidance-sources-tips-content-recommended": "Hierdie brontipes werk goed:",
+	"articleguidance-sources-tips-content-discouraged": "Hierdie word selde aanvaar:",
+	"articleguidance-instructions-start-writing": "Begin skryf",
+	"articleguidance-navigation-back": "Terug",
+	"articleguidance-notability-restrictions-title": "Beperkings op noemenswaardigheid",
+	"articleguidance-notability-option-wikidata-title": "Voeg dié onderwerp toe aan Wikidata",
+	"articleguidance-notability-tag-wikidata": "Slegs onderwerpe wat op Wikidata bestaan, kan geskep word.",
+	"articleguidance-notability-tag-junior": "Beperkings geld slegs vir nuwe redakteurs.",
+	"articleguidance-specialnewarticle-missing-type-feedback": "Stel 'n nuwe tipe voor",
+	"articleguidance-tracking-category": "Bladsye wat artikel riglyne gebruik",
+	"articleguidance-tracking-category-desc": "Bladsye in hierdie kategorie gebruik die<article-guidance> etiket om gestruktureerde leiding vir die skep van artikels te verskaf.",
+	"articleguidance-subjectcovered-button": "Verbeter artikel",
+	"articleguidance-titleconflict-suggestion-prefix": "Voorstel:",
+	"articleguidance-titleconflict-continue": "Gaan voort",
+	"articleguidance-titleconflict-selected-subject": "Geselekteerde onderwerp",
+	"articleguidance-titleconflict-viewexisting": "Sien bestaande artikel",
+	"tag-articleguidance": "Artikel Riglyne"
+}

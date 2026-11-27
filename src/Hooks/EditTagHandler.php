@@ -28,9 +28,9 @@ class EditTagHandler implements
 	private const TAG = 'articleguidance';
 	private const API_PARAM = 'articleguidance';
 	// Both session values are maps keyed by prefixed title. The value carries the
-	// selected Wikidata item Q-id, the outline title and the matched outline type
-	// Q-id, so they stay paired with their own article across concurrent edits in
-	// separate tabs.
+	// selected Wikidata item Q-id, the outline title and page ID, the matched outline
+	// type Q-id and the matched suggested type Q-id, so they stay paired with their
+	// own article across concurrent edits in separate tabs.
 	public const SESSION_EDITING = 'ArticleGuidanceEditing';
 	public const SESSION_PUBLISHED = 'ArticleGuidancePublished';
 
@@ -54,17 +54,19 @@ class EditTagHandler implements
 	 * are the item Q-id or true.
 	 *
 	 * @param mixed $value
-	 * @return array{item: ?string, outline: ?string, matchedQid: ?string}
+	 * @return array{item: ?string, outline: ?string, outlineId: ?int, matchedQid: ?string, suggestedQid: ?string}
 	 */
 	public static function readTrackedEdit( mixed $value ): array {
-		if ( is_array( $value ) ) {
-			return [
-				'item' => is_string( $value['item'] ?? null ) ? $value['item'] : null,
-				'outline' => is_string( $value['outline'] ?? null ) ? $value['outline'] : null,
-				'matchedQid' => is_string( $value['matchedQid'] ?? null ) ? $value['matchedQid'] : null,
-			];
+		if ( !is_array( $value ) ) {
+			$value = [ 'item' => $value ];
 		}
-		return [ 'item' => is_string( $value ) ? $value : null, 'outline' => null, 'matchedQid' => null ];
+		return [
+			'item' => is_string( $value['item'] ?? null ) ? $value['item'] : null,
+			'outline' => is_string( $value['outline'] ?? null ) ? $value['outline'] : null,
+			'outlineId' => is_int( $value['outlineId'] ?? null ) ? $value['outlineId'] : null,
+			'matchedQid' => is_string( $value['matchedQid'] ?? null ) ? $value['matchedQid'] : null,
+			'suggestedQid' => is_string( $value['suggestedQid'] ?? null ) ? $value['suggestedQid'] : null,
+		];
 	}
 
 	public function __construct(
@@ -147,7 +149,7 @@ class EditTagHandler implements
 		}
 
 		$tags[] = self::TAG;
-		$tracked = [ 'item' => null, 'outline' => null, 'matchedQid' => null ];
+		$tracked = self::readTrackedEdit( null );
 
 		if ( $fromSession ) {
 			// Remove only this title; other tabs' in-flight edits stay tracked. Carry
@@ -172,7 +174,9 @@ class EditTagHandler implements
 
 		$tagParams = array_filter( [
 			'outline' => $tracked['outline'],
+			'outline_id' => $tracked['outlineId'],
 			'matched_qid' => $tracked['matchedQid'],
+			'suggested_qid' => $tracked['suggestedQid'],
 		] );
 		if ( $tagParams ) {
 			$this->pendingTagParams[ $rev->getId() ] = FormatJson::encode( $tagParams, false, FormatJson::UTF8_OK );
@@ -196,7 +200,9 @@ class EditTagHandler implements
 			'action_context' => [
 				'outline' => [
 					'title' => $tracked['outline'],
+					'id' => $tracked['outlineId'],
 					'matched_qid' => $tracked['matchedQid'],
+					'suggested_qid' => $tracked['suggestedQid'],
 				],
 			],
 		] );

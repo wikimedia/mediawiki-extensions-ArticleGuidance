@@ -164,7 +164,9 @@ class EditTagHandlerTest extends MediaWikiIntegrationTestCase {
 			Title::makeTitle( NS_MAIN, self::TITLE )->getPrefixedText() => [
 				'item' => 'Q42',
 				'outline' => 'Template:Outline/Person',
+				'outlineId' => 123,
 				'matchedQid' => 'Q5',
+				'suggestedQid' => null,
 			],
 		] );
 		[ $wikiPage, $rev ] = $this->makeFirstRevision( false );
@@ -173,7 +175,12 @@ class EditTagHandlerTest extends MediaWikiIntegrationTestCase {
 		$instrument->expects( $this->once() )->method( 'send' )
 			->with( 'article_saved', $this->callback(
 				static fn ( array $data ) => $data['action_context'] === [
-					'outline' => [ 'title' => 'Template:Outline/Person', 'matched_qid' => 'Q5' ],
+					'outline' => [
+						'title' => 'Template:Outline/Person',
+						'id' => 123,
+						'matched_qid' => 'Q5',
+						'suggested_qid' => null,
+					],
 				]
 			) );
 
@@ -183,14 +190,38 @@ class EditTagHandlerTest extends MediaWikiIntegrationTestCase {
 		);
 	}
 
-	public function testAppliesTheTagWithOutlineAndItemParams(): void {
+	public static function provideTagParams(): array {
+		return [
+			'matched outline' => [
+				[
+					'item' => 'Q42',
+					'outline' => 'Template:Outline/Person',
+					'outlineId' => 123,
+					'matchedQid' => 'Q5',
+					'suggestedQid' => null,
+				],
+				'{"outline":"Template:Outline/Person","outline_id":123,"matched_qid":"Q5"}',
+			],
+			'default outline with a suggested type' => [
+				[
+					'item' => 'Q90',
+					'outline' => '*',
+					'outlineId' => null,
+					'matchedQid' => null,
+					'suggestedQid' => 'Q515',
+				],
+				'{"outline":"*","suggested_qid":"Q515"}',
+			],
+		];
+	}
+
+	/**
+	 * @dataProvider provideTagParams
+	 */
+	public function testAppliesTheTagWithParams( array $tracked, string $expectedParams ): void {
 		$this->setMainRequest( [] );
 		RequestContext::getMain()->getRequest()->getSession()->set( EditTagHandler::SESSION_EDITING, [
-			Title::makeTitle( NS_MAIN, self::TITLE )->getPrefixedText() => [
-				'item' => 'Q42',
-				'outline' => 'Template:Outline/Person',
-				'matchedQid' => 'Q5',
-			],
+			Title::makeTitle( NS_MAIN, self::TITLE )->getPrefixedText() => $tracked,
 		] );
 		[ $wikiPage, $rev ] = $this->makeFirstRevision( false );
 
@@ -206,7 +237,7 @@ class EditTagHandlerTest extends MediaWikiIntegrationTestCase {
 			789,
 			self::REV_ID,
 			null,
-			'{"outline":"Template:Outline/Person","matched_qid":"Q5"}',
+			$expectedParams,
 			$recentChange
 		);
 
@@ -223,11 +254,51 @@ class EditTagHandlerTest extends MediaWikiIntegrationTestCase {
 	public static function provideTrackedEdits(): array {
 		return [
 			'current value' => [
-				[ 'item' => 'Q42', 'outline' => 'Template:Outline/Person', 'matchedQid' => 'Q5' ],
-				[ 'item' => 'Q42', 'outline' => 'Template:Outline/Person', 'matchedQid' => 'Q5' ],
+				[
+					'item' => 'Q42',
+					'outline' => 'Template:Outline/Person',
+					'outlineId' => 123,
+					'matchedQid' => null,
+					'suggestedQid' => 'Q515',
+				],
+				[
+					'item' => 'Q42',
+					'outline' => 'Template:Outline/Person',
+					'outlineId' => 123,
+					'matchedQid' => null,
+					'suggestedQid' => 'Q515',
+				],
 			],
-			'legacy item' => [ 'Q42', [ 'item' => 'Q42', 'outline' => null, 'matchedQid' => null ] ],
-			'legacy true' => [ true, [ 'item' => null, 'outline' => null, 'matchedQid' => null ] ],
+			'value without page ID and suggested type' => [
+				[ 'item' => 'Q42', 'outline' => 'Template:Outline/Person', 'matchedQid' => 'Q5' ],
+				[
+					'item' => 'Q42',
+					'outline' => 'Template:Outline/Person',
+					'outlineId' => null,
+					'matchedQid' => 'Q5',
+					'suggestedQid' => null,
+				],
+			],
+			'legacy item' => [
+				'Q42',
+				[
+					'item' => 'Q42',
+					'outline' => null,
+					'outlineId' => null,
+					'matchedQid' => null,
+					'suggestedQid' => null,
+				],
+			],
+			'legacy true' => [
+				true,
+				[
+					'item' => null,
+					'outline' => null,
+					'outlineId' => null,
+					'matchedQid' => null,
+					'suggestedQid' => null,
+				],
+			],
 		];
 	}
 

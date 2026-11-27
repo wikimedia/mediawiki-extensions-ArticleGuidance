@@ -84,7 +84,7 @@ class SpecialOutlines extends SpecialPage {
 			$outlineCards[] = $this->buildOutlineCard( $outline );
 		}
 
-		$suggestedTypes = $this->config->get( 'ArticleGuidanceSuggestedArticleTypes' );
+		$suggestedTypes = array_column( $this->config->get( 'ArticleGuidanceSuggestedArticleTypes' ), 'id' );
 		$missing = [];
 		foreach ( $suggestedTypes as $qId ) {
 			if ( !isset( $definedTypes[$qId] ) ) {

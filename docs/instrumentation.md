@@ -42,21 +42,35 @@ analysis across wizard steps. Each session shares a `funnel_entry_token` stored 
 | `title_conflict_shown` | Title-conflict step is shown | — | — | — |
 | `title_conflict_action` | User acts on the title-conflict step | — | `continue`, `use_suggestion`, or `view_existing` | — |
 | `editing_start` | User lands on the editor after completing the AG workflow | `articleguidance` | — | `{"page":{"title":"<title>"}}` |
-| `article_saved` | User saves the first revision of a new article that they started in the AG workflow (redirects are excluded, they are covered by `redirect_created`) | `articleguidance` | — | `{"outline":{"title":"<outline title>","matched_qid":"<QID>"}}` [see below](#article_saved-context); the `page` field is `{"title":"<title>","id":<id>,"namespace_id":<ns>}` |
+| `article_saved` | User saves the first revision of a new article that they started in the AG workflow (redirects are excluded, they are covered by `redirect_created`) | `articleguidance` | — | `{"outline":{"title":"<outline title>","id":<page ID>,"matched_qid":"<QID>","suggested_qid":"<QID>"}}` [see below](#article_saved-context); the `page` field is `{"title":"<title>","id":<id>,"namespace_id":<ns>}` |
 
 ## `article_saved` context
 
-`outline.title` is the outline that was preloaded in the editor. `outline.matched_qid` is the
-outline type that the selected Wikidata item matched. It has the same meaning as in
+`outline.title` is the outline that was preloaded in the editor. It is `*` for the default
+outline, on every wiki. A wiki's own generic outline has its page title. `outline.id` is the
+page ID of the outline. It does not change when the outline page is moved. It is null for the
+default outline. `outline.matched_qid` is the outline type
+that the selected Wikidata item matched. It has the same meaning as in
 [the other events](#how-an-outline-is-reported): it is null when no match chose the outline.
 `qids` is not reported.
+
+`outline.suggested_qid` measures the demand for outlines that the wiki does not have. The
+selected item is matched against the outline types and the types of
+`$wgArticleGuidanceSuggestedArticleTypes` that have no outline in one pass, with the same
+rules. When no outline matches and the generic outline is used, `suggested_qid` is the most
+specific suggested type that the item matches. It is null when the generic outline is not
+used, when no suggested type matches, and when matching failed or timed out.
 
 ## Change tag params
 
 The `articleguidance` change tag of an article started in the AG workflow carries
 params (`change_tag.ct_params`) as JSON:
-`{"outline":"<outline title>","matched_qid":"<QID>"}`, with the same meaning as in
-`article_saved`.
+`{"outline":"<outline title>","outline_id":<page ID>,"matched_qid":"<QID>","suggested_qid":"<QID>"}`,
+with the same meaning as `title`, `id`, `matched_qid` and `suggested_qid` in `article_saved`.
+Group the stats of an outline by `outline_id`, so that they continue after the page is moved.
+The default outline has `"outline":"*"` and no `outline_id`. Tags applied before `outline_id`
+was added have only `outline`, with the page title of the default outline in the content
+language of the wiki.
 A key is left out when its value is not known. Redirects created through the
 `articleguidance` API parameter have no params.
 

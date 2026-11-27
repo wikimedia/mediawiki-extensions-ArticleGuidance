@@ -4,7 +4,10 @@ declare( strict_types = 1 );
 
 namespace MediaWiki\Extension\ArticleGuidance\Rest;
 
+use MediaWiki\Config\Config;
 use MediaWiki\Extension\ArticleGuidance\Services\OutlineService;
+use MediaWiki\Extension\ArticleGuidance\Services\WikidataInfoFetcher;
+use MediaWiki\Language\Language;
 use MediaWiki\Rest\Handler;
 use MediaWiki\Rest\Response;
 
@@ -25,8 +28,13 @@ use MediaWiki\Rest\Response;
  */
 class ListOutlinesHandler extends Handler {
 
+	private ?array $payload = null;
+
 	public function __construct(
 		private readonly OutlineService $outlineService,
+		private readonly WikidataInfoFetcher $wikidataInfoFetcher,
+		private readonly Config $config,
+		private readonly Language $contentLanguage,
 	) {
 	}
 
@@ -68,7 +76,56 @@ class ListOutlinesHandler extends Handler {
 	 * @return array
 	 */
 	private function getPayload(): array {
-		return [ 'outlines' => $this->outlineService->getOutlines() ];
+		$this->payload ??= [
+			'outlines' => $this->outlineService->getOutlines(),
+			'suggestedTypes' => $this->getSuggestedTypes(),
+		];
+		return $this->payload;
+	}
+
+	/**
+	 * Get the suggested article types that have no outline. The client matches
+	 * the subject of an article against them to measure the demand for outlines.
+	 *
+	 * The match-via and the hierarchy depth come from the same source as for an
+	 * outline, so that the client uses the same matching rules for both.
+	 *
+	 * @return array[] Entries with 'id', 'label', 'matchVia' and 'hierarchyDepth'
+	 */
+	private function getSuggestedTypes(): array {
+		$configuredTypes = $this->config->get( 'ArticleGuidanceSuggestedArticleTypes' );
+		$idsByMatchVia = [];
+		foreach ( $configuredTypes as $type ) {
+			if ( $this->outlineService->getOutlineByQId( $type['id'] ) === null ) {
+				// A configured matchVia overrides the inferred one, as the match-via attribute does
+				$idsByMatchVia[$type['matchVia'] ?? ''][] = $type['id'];
+			}
+		}
+
+		$languageCode = $this->contentLanguage->getCode();
+		$typesById = [];
+		foreach ( $idsByMatchVia as $matchVia => $ids ) {
+			$explicitMatchVia = $matchVia === '' ? null : (string)$matchVia;
+			foreach ( $this->wikidataInfoFetcher->fetchEntitiesCached( $ids, $languageCode, $explicitMatchVia )
+				as $id => $entity
+			) {
+				$typesById[$id] = [
+					'id' => $id,
+					'label' => $entity['label'] ?? null,
+					'matchVia' => $explicitMatchVia ?? $entity['matchVia'] ?? null,
+					'hierarchyDepth' => $entity['hierarchyDepth'] ?? null,
+				];
+			}
+		}
+
+		// Keep the config order
+		$suggestedTypes = [];
+		foreach ( $configuredTypes as $type ) {
+			if ( isset( $typesById[$type['id']] ) ) {
+				$suggestedTypes[] = $typesById[$type['id']];
+			}
+		}
+		return $suggestedTypes;
 	}
 
 	/**

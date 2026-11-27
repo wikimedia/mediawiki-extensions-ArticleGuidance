@@ -1,6 +1,6 @@
 const { defineStore } = require( 'pinia' );
 const { ref, computed } = require( 'vue' );
-const { fetchOutlines } = require( 'ext.articleguidance.common' );
+const { fetchOutlines, fetchSuggestedTypes } = require( 'ext.articleguidance.common' );
 const { checkPagesExist, fetchLocalArticleData } = require( '../api/MediaWiki.js' );
 const {
 	evaluateNotabilityTags,
@@ -37,6 +37,8 @@ const useArticleGuidanceStore = defineStore( 'articleGuidance', () => {
 	const selectedOutline = ref( null );
 	// Article-type Q ID that the selected result matched, if any
 	const matchedQId = ref( null );
+	// Suggested type with no outline that the selected result matched, when no outline matched
+	const suggestedQId = ref( null );
 	// True from the selection of a result until the next step is known
 	const selectionPending = ref( false );
 	const selectionError = ref( false );
@@ -244,14 +246,21 @@ const useArticleGuidanceStore = defineStore( 'articleGuidance', () => {
 		const startTime = performance.now();
 		let fallback = 'none';
 		matchedQId.value = null;
+		suggestedQId.value = null;
 		// The search does not wait for the outlines, so they can still be loading
-		const loadedOutlines = await withRetry( () => loadOutlines() );
+		const [ loadedOutlines, suggestedTypes ] = await withRetry(
+			() => Promise.all( [ loadOutlines(), fetchSuggestedTypes() ] )
+		);
 		try {
 			// The user waits from the selection, so the timeout includes the outlines load
-			matchedQId.value = await withTimeout(
-				matchOutline( result.id, loadedOutlines, mw.config.get( 'wgUserLanguage' ) ),
+			const match = await withTimeout(
+				matchOutline(
+					result, loadedOutlines, suggestedTypes, mw.config.get( 'wgUserLanguage' )
+				),
 				MATCHING_TIMEOUT - ( performance.now() - startTime )
 			);
+			matchedQId.value = match.outlineQId;
+			suggestedQId.value = match.suggestedQId;
 			matchedItemQIds.add( result.id );
 		} catch ( err ) {
 			fallback = err instanceof TimeoutError ? 'timeout' : 'error';
@@ -382,6 +391,7 @@ const useArticleGuidanceStore = defineStore( 'articleGuidance', () => {
 		// The user picks the outline, so a result selected earlier no longer applies
 		selectedResult.value = null;
 		matchedQId.value = null;
+		suggestedQId.value = null;
 		selectedOutline.value = outline;
 		articleTitle.value = null;
 		titleSuggestion.value = null;
@@ -483,7 +493,8 @@ const useArticleGuidanceStore = defineStore( 'articleGuidance', () => {
 			selectedOutline.value.title,
 			refs,
 			selectedResult.value && selectedResult.value.id,
-			matchedQId.value
+			matchedQId.value,
+			isGenericOutlineSelected.value ? suggestedQId.value : null
 		);
 	}
 

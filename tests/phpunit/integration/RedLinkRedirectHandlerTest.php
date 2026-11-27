@@ -254,6 +254,7 @@ class RedLinkRedirectHandlerTest extends MediaWikiIntegrationTestCase {
 	}
 
 	public function testArticleGuidanceEditTracksItemAndOutline(): void {
+		$outlineId = $this->getExistingTestPage( 'Template:Outline/Person' )->getId();
 		$title = $this->getServiceContainer()->getTitleFactory()
 			->makeTitle( NS_MAIN, 'ArticleGuidanceTrackedEdit' );
 		$request = new FauxRequest( [
@@ -272,7 +273,52 @@ class RedLinkRedirectHandlerTest extends MediaWikiIntegrationTestCase {
 			[ 'ArticleGuidanceTrackedEdit' => [
 				'item' => 'Q42',
 				'outline' => 'Template:Outline/Person',
+				'outlineId' => $outlineId,
 				'matchedQid' => 'Q5',
+				'suggestedQid' => null,
+			] ],
+			$request->getSession()->get( EditTagHandler::SESSION_EDITING )
+		);
+	}
+
+	public static function provideDefaultOutline(): iterable {
+		yield 'the default outline has no page' => [ 'MediaWiki:Articleguidance-default-outline-preload', false ];
+		yield 'the namespace name is written differently' => [
+			'mediawiki:Articleguidance-default-outline-preload', false,
+		];
+		yield 'the wiki overrides the message with a page' => [
+			'MediaWiki:Articleguidance-default-outline-preload', true,
+		];
+	}
+
+	/**
+	 * @dataProvider provideDefaultOutline
+	 */
+	public function testArticleGuidanceEditTracksDefaultOutline( string $preload, bool $pageExists ): void {
+		if ( $pageExists ) {
+			$this->getExistingTestPage( 'MediaWiki:Articleguidance-default-outline-preload' );
+		}
+		$title = $this->getServiceContainer()->getTitleFactory()
+			->makeTitle( NS_MAIN, 'ArticleGuidanceTrackedEdit' );
+		$request = new FauxRequest( [
+			'veaction' => 'edit',
+			'articleguidance' => '1',
+			'articleguidanceitem' => 'Q90',
+			'articleguidancesuggestedqid' => 'Q515',
+			'preload' => $preload,
+		] );
+
+		$this->getHandler()->onBeforeInitialize(
+			$title, null, $this->createMock( OutputPage::class ), $this->makeUser(), $request, null
+		);
+
+		$this->assertSame(
+			[ 'ArticleGuidanceTrackedEdit' => [
+				'item' => 'Q90',
+				'outline' => '*',
+				'outlineId' => null,
+				'matchedQid' => null,
+				'suggestedQid' => 'Q515',
 			] ],
 			$request->getSession()->get( EditTagHandler::SESSION_EDITING )
 		);

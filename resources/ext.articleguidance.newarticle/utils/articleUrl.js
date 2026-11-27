@@ -14,9 +14,12 @@ const { isMobile } = require( './mobile.js' );
  *                               article to Wikidata)
  * @param {string} [matchedQId]  Q-id of the outline type that the item matched, when a
  *                               match chose the outline (reported when the article is saved)
+ * @param {string} [suggestedQId] Q-id of the suggested type with no outline that the item
+ *                               matched, when the generic outline is used (reported when the
+ *                               article is saved)
  * @return {string}
  */
-function getCreateArticleUrl( title, outlineTitle, references, itemId, matchedQId ) {
+function getCreateArticleUrl( title, outlineTitle, references, itemId, matchedQId, suggestedQId ) {
 	const preloadParams = references.map( ( r, index ) => `<ref name="ref${ index + 1 }">${ r }</ref>` );
 
 	const params = {
@@ -33,6 +36,10 @@ function getCreateArticleUrl( title, outlineTitle, references, itemId, matchedQI
 
 	if ( matchedQId && /^Q\d+$/.test( matchedQId ) ) {
 		params.articleguidancematchedqid = matchedQId;
+	}
+
+	if ( suggestedQId && /^Q\d+$/.test( suggestedQId ) ) {
+		params.articleguidancesuggestedqid = suggestedQId;
 	}
 
 	if ( isMobile() ) {

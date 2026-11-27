@@ -7,6 +7,7 @@ namespace MediaWiki\Extension\ArticleGuidance\Hooks;
 use MediaWiki\Config\Config;
 use MediaWiki\Extension\ArticleGuidance\Services\ArticleGuidanceInstrumentFactory;
 use MediaWiki\Extension\ArticleGuidance\Services\FeatureState;
+use MediaWiki\Extension\ArticleGuidance\Services\OutlineService;
 use MediaWiki\Extension\ArticleGuidance\Services\TitleExtractor;
 use MediaWiki\Extension\ArticleGuidance\WikidataProperties;
 use MediaWiki\Hook\BeforeInitializeHook;
@@ -228,17 +229,28 @@ class RedLinkRedirectHandler implements BeforeInitializeHook {
 			// Track each in-flight edit by title so concurrent edits in separate tabs
 			// don't clobber one another and all get tagged on publish. The stored value
 			// holds the Wikidata item the user selected, so the article can be connected
-			// to it once published. It also holds the outline (the preload page) and the
-			// outline type that the item matched, which are reported when it is saved.
+			// to it once published. It also holds the outline (the preload page), the
+			// outline type that the item matched, and the suggested type that the item
+			// matched when the generic outline was used. They are reported when it is saved.
+			// The page ID identifies the outline even after the page is moved.
 			$item = $request->getVal( 'articleguidanceitem' );
 			$matchedQid = $request->getVal( 'articleguidancematchedqid' );
+			$suggestedQid = $request->getVal( 'articleguidancesuggestedqid' );
 			$preload = $request->getVal( 'preload' );
 			$outline = $preload !== null ? $this->titleFactory->newFromText( $preload ) : null;
+			// The page name of the default outline depends on the content language, and a wiki
+			// can create the page to override the message. Neither identifies the default outline.
+			$isDefaultOutline = $outline !== null && $outline->equals(
+				$this->titleFactory->newFromTextThrow( OutlineService::DEFAULT_GENERIC_OUTLINE_TITLE )
+			);
 			$value = [
 				'item' => ( $item !== null && WikidataProperties::isItemId( $item ) ) ? $item : null,
-				'outline' => $outline?->getPrefixedText(),
+				'outline' => $isDefaultOutline ? OutlineService::GENERIC_ARTICLE_TYPE : $outline?->getPrefixedText(),
+				'outlineId' => $isDefaultOutline ? null : ( $outline?->getArticleID() ?: null ),
 				'matchedQid' => ( $matchedQid !== null && WikidataProperties::isItemId( $matchedQid ) )
 					? $matchedQid : null,
+				'suggestedQid' => ( $suggestedQid !== null && WikidataProperties::isItemId( $suggestedQid ) )
+					? $suggestedQid : null,
 			];
 			$editing = $session->get( EditTagHandler::SESSION_EDITING );
 			$editing = is_array( $editing ) ? $editing : [];

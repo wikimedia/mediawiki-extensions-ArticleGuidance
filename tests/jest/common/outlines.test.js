@@ -38,3 +38,14 @@ describe( 'fetchOutlines', () => {
 		expect( await fetchOutlines() ).toEqual( [] );
 	} );
 } );
+
+describe( 'fetchSuggestedTypes', () => {
+	it( 'returns the suggested types of the outlines response', async () => {
+		const suggestedTypes = [ { id: 'Q515', matchVia: null, hierarchyDepth: 9 } ];
+		restGet.mockResolvedValue( { outlines: [], suggestedTypes } );
+		const { fetchOutlines, fetchSuggestedTypes } = require( modulePath );
+		await fetchOutlines();
+		expect( await fetchSuggestedTypes() ).toEqual( suggestedTypes );
+		expect( restGet ).toHaveBeenCalledTimes( 1 );
+	} );
+} );

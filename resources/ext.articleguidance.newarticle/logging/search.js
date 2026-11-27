@@ -8,11 +8,11 @@
  *
  * Multiple matches are flagged with ⚠.
  *
- * @param {string} itemQId Q ID of the selected item
+ * @param {{id: string, label: (string|undefined)}} item Selected item
  * @param {string[]} matchedQIds Post-selectBestMatches article-type Q IDs
  * @param {Array} outlines Outlines that declare article types
  */
-function reportOutlineMatch( itemQId, matchedQIds, outlines ) {
+function reportOutlineMatch( item, matchedQIds, outlines ) {
 	const debugParam = mw.util.getParamValue( 'debug' );
 	if ( debugParam !== '1' && debugParam !== 'true' ) {
 		return;
@@ -29,7 +29,7 @@ function reportOutlineMatch( itemQId, matchedQIds, outlines ) {
 		const typeEntry = outline.articleTypes.find( ( t ) => t.id === qid );
 		const depth = ( typeEntry.hierarchyDepth !== null &&
 			typeEntry.hierarchyDepth !== undefined ) ? typeEntry.hierarchyDepth : '?';
-		return ( outline.label || qid ) + ' (depth ' + depth + ')';
+		return ( outline.label || qid ) + ' (' + qid + ', depth ' + depth + ')';
 	};
 
 	let matchCol;
@@ -40,7 +40,8 @@ function reportOutlineMatch( itemQId, matchedQIds, outlines ) {
 	} else {
 		matchCol = '⚠ ' + matchedQIds.map( formatOutline ).join( ', ' );
 	}
-	console.log( '[ArticleGuidance] Outline match for ' + itemQId + ': ' + matchCol );
+	const itemCol = item.label ? item.label + ' (' + item.id + ')' : item.id;
+	console.log( '[ArticleGuidance] Outline match for ' + itemCol + ': ' + matchCol );
 }
 
 module.exports = { reportOutlineMatch };

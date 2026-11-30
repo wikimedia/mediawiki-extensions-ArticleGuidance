@@ -24,56 +24,86 @@ class BackfillOutlineTagParamsTest extends MaintenanceBaseTestCase {
 	 *
 	 * @param string $title
 	 * @param string|null $tagParams
-	 * @return array{pageId:int,revId:int}
+	 * @param string $tag
+	 * @return int Tag row ID (ct_id)
 	 */
-	private function createTaggedPage( string $title, ?string $tagParams = null ): array {
-		$revision = $this->editPage( $title, 'Article text' )->getNewRevision();
-		$this->getServiceContainer()->getChangeTagsStore()->addTags(
-			EditTagHandler::TAG,
-			null,
-			$revision->getId(),
-			null,
-			$tagParams
-		);
-		return [ 'pageId' => $revision->getPageId(), 'revId' => $revision->getId() ];
+	private function createTaggedPage( string $title, ?string $tagParams, string $tag = EditTagHandler::TAG ): int {
+		$revId = $this->editPage( $title, 'Article text' )->getNewRevision()->getId();
+		$this->getServiceContainer()->getChangeTagsStore()->addTags( $tag, null, $revId, null, $tagParams );
+		return (int)$this->getDb()->newSelectQueryBuilder()
+			->select( 'ct_id' )
+			->from( 'change_tag' )
+			->where( [ 'ct_rev_id' => $revId ] )
+			->caller( __METHOD__ )
+			->fetchField();
 	}
 
-	private function getTagParams( int $revId ): ?string {
-		return $this->getServiceContainer()->getChangeTagsStore()->getTagsWithData(
-			$this->getDb(),
-			null,
-			$revId
-		)[EditTagHandler::TAG];
+	private function getTagParams( int $tagRowId ): ?string {
+		$params = $this->getDb()->newSelectQueryBuilder()
+			->select( 'ct_params' )
+			->from( 'change_tag' )
+			->where( [ 'ct_id' => $tagRowId ] )
+			->caller( __METHOD__ )
+			->fetchField();
+		return $params === null ? null : (string)$params;
+	}
+
+	/**
+	 * @param array[] $rows Values of wiki_db, ct_id, old_params and new_params
+	 * @return string Path of the CSV file
+	 */
+	private function writeFile( array $rows ): string {
+		$file = $this->getNewTempFile();
+		$handle = fopen( $file, 'w' );
+		foreach ( [ [ 'wiki_db', 'ct_id', 'old_params', 'new_params' ], ...$rows ] as $row ) {
+			fputcsv( $handle, $row, ',', '"', '' );
+		}
+		fclose( $handle );
+		return $file;
 	}
 
 	public function testExecute(): void {
-		$live = $this->createTaggedPage( 'Live' );
-		// Before 2026-04-01, later revisions also got the tag
-		$laterRevision = $this->editPage( 'Live', 'More text' )->getNewRevision();
-		$this->getServiceContainer()->getChangeTagsStore()
-			->addTags( EditTagHandler::TAG, null, $laterRevision->getId() );
-		$deleted = $this->createTaggedPage( 'Deleted' );
-		$this->deletePage( $this->getServiceContainer()->getWikiPageFactory()->newFromID( $deleted['pageId'] ) );
-		$withParams = $this->createTaggedPage( 'With params', '{"outline":"Outline C"}' );
+		$withoutParams = $this->createTaggedPage( 'Without params', null );
+		$titleOnly = $this->createTaggedPage( 'Title only', '{"outline":"Outline A"}' );
+		$changed = $this->createTaggedPage( 'Changed', '{"outline":"*"}' );
+		$otherTag = $this->createTaggedPage( 'Other tag', null, 'other-tag' );
 
 		$wikiId = WikiMap::getCurrentWikiId();
-		$file = $this->getNewTempFile();
-		file_put_contents( $file, implode( "\n", [
-			'wiki_db,page_id,outline,matched_qid',
-			"$wikiId,{$live['pageId']},\"Outline A, with a comma\",Q5",
-			"$wikiId,{$deleted['pageId']},Outline B,",
-			"$wikiId,{$withParams['pageId']},Outline D,Q5",
-		] ) . "\n" );
-
-		$this->maintenance->loadWithArgv( [ $file ] );
+		$this->maintenance->loadWithArgv( [ $this->writeFile( [
+			[ $wikiId, $withoutParams, '', '{"outline":"*"}' ],
+			[ $wikiId, $titleOnly, '{"outline":"Outline A"}', '{"outline":"Outline A","outline_id":12}' ],
+			// The params changed after the file was built
+			[ $wikiId, $changed, '', '{"outline":"Outline B"}' ],
+			[ $wikiId, $otherTag, '', '{"outline":"*"}' ],
+			[ 'otherwiki', $titleOnly, '', '{"outline":"Outline C"}' ],
+		] ) ] );
 		$this->maintenance->execute();
 
-		$this->assertSame(
-			'{"outline":"Outline A, with a comma","matched_qid":"Q5"}',
-			$this->getTagParams( $live['revId'] )
+		$this->assertSame( '{"outline":"*"}', $this->getTagParams( $withoutParams ) );
+		$this->assertSame( '{"outline":"Outline A","outline_id":12}', $this->getTagParams( $titleOnly ) );
+		$this->assertSame( '{"outline":"*"}', $this->getTagParams( $changed ) );
+		$this->assertNull( $this->getTagParams( $otherTag ) );
+		$this->expectOutputString(
+			"Updated 2 of 4 tag rows\n" .
+			"Skipped 1 tag rows whose params are not old_params\n" .
+			"Skipped 1 tag rows that are not articleguidance tags of a revision\n"
 		);
-		$this->assertSame( '{"outline":"Outline B"}', $this->getTagParams( $deleted['revId'] ) );
-		$this->assertSame( '{"outline":"Outline C"}', $this->getTagParams( $withParams['revId'] ) );
-		$this->expectOutputString( "Updated the tag params of 2 of 3 pages\n" );
+	}
+
+	public function testDryRun(): void {
+		$withoutParams = $this->createTaggedPage( 'Without params', null );
+
+		$wikiId = WikiMap::getCurrentWikiId();
+		$this->maintenance->loadWithArgv( [
+			'--dry-run',
+			$this->writeFile( [ [ $wikiId, $withoutParams, '', '{"outline":"*"}' ] ] ),
+		] );
+		$this->maintenance->execute();
+
+		$this->assertNull( $this->getTagParams( $withoutParams ) );
+		$this->expectOutputString(
+			"Tag row $withoutParams: no params -> {\"outline\":\"*\"}\n" .
+			"Would update 1 of 1 tag rows\n"
+		);
 	}
 }

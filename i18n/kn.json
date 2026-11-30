@@ -1,7 +1,8 @@
 {
 	"@metadata": {
 		"authors": [
-			"Anzx"
+			"Anzx",
+			"Srt123"
 		]
 	},
 	"articleguidance-desc": "ಮಾರ್ಗದರ್ಶನೆ ಮೂಲಕ ಬಳಕೆದಾರರಿಗೆ ಲೇಖನಗಳನ್ನು ರಚಿಸಲು ಅನುವು ಮಾಡಿಕೊಡುತ್ತದೆ.",
@@ -9,6 +10,14 @@
 	"articleguidance-disabled": "ಈ ವಿಕಿಯಲ್ಲಿ [[mw:Special:MyLanguage/Article_guidance|ಲೇಖನ ಮಾರ್ಗದರ್ಶನ]] ಅನ್ನು ಸಕ್ರಿಯಗೊಳಿಸಲಾಗಿಲ್ಲ.",
 	"articleguidance-pref-enable-label": "ಹೊಸ ಲೇಖನಗಳನ್ನು ರಚಿಸುವಾಗ ಲೇಖನ ಮಾರ್ಗದರ್ಶನವನ್ನು ಬಳಸಿ.",
 	"articleguidance-pref-enable-help": "ಸಕ್ರಿಯಗೊಳಿಸಿದಾಗ, ಹೊಸ ಲೇಖನವನ್ನು ರಚಿಸುವುದರಿಂದ ಪ್ರಮಾಣಿತ ಸಂಪಾದಕದ ಬದಲಿಗೆ ಮಾರ್ಗದರ್ಶಿ ಅನುಭವ ತೆರೆಯುತ್ತದೆ.",
+	"articleguidance-outlines-custom-continue": "ಮುಂದುವರೆಸಿ",
+	"articleguidance-outlinebuilder-col-title": "ಲೇಖನ",
+	"articleguidance-outlinebuilder-col-size": "ಗಾತ್ರ",
+	"articleguidance-outlinebuilder-col-sections": "ವಿಭಾಗಗಳು",
+	"articleguidance-outlinebuilder-col-references": "ಉಲ್ಲೇಖಗಳು",
+	"articleguidance-outlinebuilder-col-quality": "ಗುಣಮಟ್ಟ",
+	"articleguidance-outlinebuilder-category-label": "ವರ್ಗ",
+	"articleguidance-outlinebuilder-source-category": "ವರ್ಗ: $1",
 	"articleguidance-specialnewarticle-title": "ಹೊಸ ಲೇಖನ",
 	"articleguidance-specialnewarticle-title-placeholder": "ಲೇಖನದ ಶೀರ್ಷಿಕೆ",
 	"articleguidance-specialnewarticle-loading": "ಹುಡುಕಲಾಗುತ್ತಿದೆ...",

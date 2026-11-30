@@ -8,8 +8,6 @@ use MediaWiki\Extension\ArticleGuidance\Hooks\EditTagHandler;
 use MediaWiki\Json\FormatJson;
 use MediaWiki\Maintenance\Maintenance;
 use MediaWiki\WikiMap\WikiMap;
-use Wikimedia\Rdbms\IReadableDatabase;
-use Wikimedia\Rdbms\IResultWrapper;
 
 // @codeCoverageIgnoreStart
 $IP = getenv( 'MW_INSTALL_PATH' );
@@ -20,94 +18,95 @@ require_once "$IP/maintenance/Maintenance.php";
 // @codeCoverageIgnoreEnd
 
 /**
- * Add the outline to the params of the articleguidance tag on articles that were
- * created before EditTagHandler wrote tag params (T444536).
+ * Write the params of articleguidance tags from a file that is built offline (T444536).
+ * The file gives the current params of each tag row, so that a row that changed after
+ * the file was built is not overwritten.
  */
 class BackfillOutlineTagParams extends Maintenance {
 
-	private const COLUMNS = [ 'wiki_db', 'page_id', 'outline', 'matched_qid' ];
+	private const COLUMNS = [ 'wiki_db', 'ct_id', 'old_params', 'new_params' ];
 
 	public function __construct() {
 		parent::__construct();
 		$this->requireExtension( 'ArticleGuidance' );
 		$this->addDescription(
-			'Add the outline to the params of the articleguidance tag on the first revision of articles. ' .
-			'Only tags without params change. The CSV file has the columns ' . implode( ', ', self::COLUMNS ) .
-			'. Rows of other wikis are skipped.'
+			'Write the params of articleguidance tags from a CSV file with the columns ' .
+			implode( ', ', self::COLUMNS ) . '. old_params is empty for a tag without params. ' .
+			'A row changes only when its current params are old_params. Rows of other wikis are skipped.'
 		);
-		$this->addArg( 'file', 'CSV file with the outline of each article' );
+		$this->addArg( 'file', 'CSV file with the old and new params of each tag row' );
 		$this->addOption( 'dry-run', 'Show the changes, but do not make them' );
 		$this->setBatchSize( 100 );
 	}
 
 	public function execute(): void {
-		$tagParamsByPage = $this->readTagParams( $this->getArg( 0 ) );
+		$changes = $this->readChanges( $this->getArg( 0 ) );
 		$dryRun = $this->hasOption( 'dry-run' );
+		$tagId = $this->getServiceContainer()->getChangeTagDefStore()->getId( EditTagHandler::TAG );
 		$changeTagsStore = $this->getServiceContainer()->getChangeTagsStore();
 		$dbr = $this->getReplicaDB();
 
-		$lastTagRowId = 0;
 		$updatedCount = 0;
-		do {
-			$rows = $this->fetchTagRowsWithoutParams( $dbr, $lastTagRowId );
+		$changedCount = 0;
+		$missingCount = 0;
+		foreach ( array_chunk( $changes, $this->getBatchSize(), true ) as $batch ) {
+			$currentParams = [];
+			$revIds = [];
+			$rows = $dbr->newSelectQueryBuilder()
+				->select( [ 'ct_id', 'ct_params', 'ct_rev_id' ] )
+				->from( 'change_tag' )
+				->where( [
+					'ct_id' => array_keys( $batch ),
+					'ct_tag_id' => $tagId,
+					$dbr->expr( 'ct_rev_id', '!=', null ),
+				] )
+				->caller( __METHOD__ )
+				->fetchResultSet();
 			foreach ( $rows as $row ) {
-				$lastTagRowId = (int)$row->ct_id;
-				$revId = (int)$row->ct_rev_id;
-				$pageId = (int)( $row->rev_page ?? $row->ar_page_id );
-				$tagParams = $tagParamsByPage[$pageId] ?? null;
-				if ( $tagParams === null ) {
+				$currentParams[(int)$row->ct_id] = $row->ct_params === null ? null : (string)$row->ct_params;
+				$revIds[(int)$row->ct_id] = (int)$row->ct_rev_id;
+			}
+
+			foreach ( $batch as $tagRowId => [ $oldParams, $newParams ] ) {
+				if ( !array_key_exists( $tagRowId, $currentParams ) ) {
+					$missingCount++;
+					continue;
+				}
+				if ( $currentParams[$tagRowId] !== $oldParams ) {
+					$changedCount++;
 					continue;
 				}
 				if ( $dryRun ) {
-					$this->output( "Page $pageId, revision $revId: $tagParams\n" );
+					$this->output( "Tag row $tagRowId: " . ( $oldParams ?? 'no params' ) . " -> $newParams\n" );
 					$updatedCount++;
-				} elseif ( $changeTagsStore->updateTagParams( EditTagHandler::TAG, $tagParams, revId: $revId ) ) {
+					continue;
+				}
+				// A revision has at most one row for each tag, so the revision ID finds this row
+				if ( $changeTagsStore->updateTagParams( EditTagHandler::TAG, $newParams, revId: $revIds[$tagRowId] ) ) {
 					$updatedCount++;
 				}
 			}
 			if ( !$dryRun ) {
 				$this->waitForReplication();
 			}
-		} while ( $rows->numRows() === $this->getBatchSize() );
+		}
 
 		$verb = $dryRun ? 'Would update' : 'Updated';
-		$this->output( "$verb the tag params of $updatedCount of " . count( $tagParamsByPage ) . " pages\n" );
-	}
-
-	/**
-	 * Fetch the tags without params on the first revision of existing and deleted pages.
-	 * Before 2026-04-01, later revisions also got the tag. The query starts from the tag,
-	 * because archive has no index on the page ID.
-	 *
-	 * @param IReadableDatabase $dbr
-	 * @param int $afterTagRowId Fetch the rows after this ct_id
-	 * @return IResultWrapper
-	 */
-	private function fetchTagRowsWithoutParams( IReadableDatabase $dbr, int $afterTagRowId ): IResultWrapper {
-		return $dbr->newSelectQueryBuilder()
-			->select( [ 'ct_id', 'ct_rev_id', 'rev_page', 'ar_page_id' ] )
-			->from( 'change_tag_def' )
-			->join( 'change_tag', null, 'ct_tag_id = ctd_id' )
-			->leftJoin( 'revision', null, 'rev_id = ct_rev_id' )
-			->leftJoin( 'archive', null, 'ar_rev_id = ct_rev_id' )
-			->where( [
-				'ctd_name' => EditTagHandler::TAG,
-				'ct_params' => null,
-				$dbr->expr( 'ct_rev_id', '!=', null ),
-				$dbr->expr( 'rev_parent_id', '=', 0 )->or( 'ar_parent_id', '=', 0 ),
-				$dbr->expr( 'ct_id', '>', $afterTagRowId ),
-			] )
-			->orderBy( 'ct_id' )
-			->limit( $this->getBatchSize() )
-			->caller( __METHOD__ )
-			->fetchResultSet();
+		$this->output( "$verb $updatedCount of " . count( $changes ) . " tag rows\n" );
+		if ( $changedCount > 0 ) {
+			$this->output( "Skipped $changedCount tag rows whose params are not old_params\n" );
+		}
+		if ( $missingCount > 0 ) {
+			$this->output( "Skipped $missingCount tag rows that are not articleguidance tags of a revision\n" );
+		}
 	}
 
 	/**
 	 * @param string $path
-	 * @return array<int,string> Tag params as JSON, keyed by page ID, for the current wiki
+	 * @return array<int,array{0:?string,1:string}> Old and new params, keyed by tag row ID,
+	 *  for the current wiki
 	 */
-	private function readTagParams( string $path ): array {
+	private function readChanges( string $path ): array {
 		$handle = fopen( $path, 'r' );
 		if ( $handle === false ) {
 			$this->fatalError( "Cannot open $path" );
@@ -121,29 +120,32 @@ class BackfillOutlineTagParams extends Maintenance {
 		}
 
 		$wikiId = WikiMap::getCurrentWikiId();
-		$tagParamsByPage = [];
+		$changes = [];
+		$lineNumber = 1;
 		while ( true ) {
 			$row = fgetcsv( $handle, 0, ',', '"', '' );
 			if ( $row === false ) {
 				break;
 			}
+			$lineNumber++;
 			$values = [];
 			foreach ( self::COLUMNS as $column ) {
 				$values[$column] = (string)( $row[$columnIndexes[$column]] ?? '' );
 			}
-			$pageId = (int)$values['page_id'];
-			if ( $values['wiki_db'] !== $wikiId || $pageId <= 0 || $values['outline'] === '' ) {
+			if ( $values['wiki_db'] !== $wikiId ) {
 				continue;
 			}
-			// Same format as EditTagHandler
-			$tagParamsByPage[$pageId] = FormatJson::encode(
-				array_filter( [ 'outline' => $values['outline'], 'matched_qid' => $values['matched_qid'] ] ),
-				false,
-				FormatJson::UTF8_OK
-			);
+			$tagRowId = (int)$values['ct_id'];
+			if ( $tagRowId <= 0 || !is_array( FormatJson::decode( $values['new_params'], true ) ) ) {
+				$this->fatalError( "Line $lineNumber: ct_id must be a row ID, and new_params a JSON object" );
+			}
+			$changes[$tagRowId] = [
+				$values['old_params'] === '' ? null : $values['old_params'],
+				$values['new_params'],
+			];
 		}
 		fclose( $handle );
-		return $tagParamsByPage;
+		return $changes;
 	}
 }
 

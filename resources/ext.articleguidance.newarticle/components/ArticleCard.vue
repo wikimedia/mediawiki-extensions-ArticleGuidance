@@ -6,6 +6,7 @@
 			'ext-articleguidance-article-card--fit-width': fitWidth
 		}"
 		:thumbnail="cardThumbnail"
+		:icon="icon"
 		:custom-placeholder-icon="cdxIconArticle"
 		:role="interactive ? 'button' : undefined"
 		:tabindex="interactive ? 0 : undefined"
@@ -62,13 +63,18 @@ module.exports = defineComponent( {
 		outlineName: {
 			type: String,
 			default: null
+		},
+		// Shown in place of the thumbnail
+		icon: {
+			type: [ String, Object ],
+			default: null
 		}
 	},
 	emits: [ 'click' ],
 	setup( props ) {
 		const cardThumbnail = computed( () => {
 			// Do not show thumbnail
-			if ( props.thumbnail === false ) {
+			if ( props.thumbnail === false || props.icon ) {
 				return null;
 			}
 

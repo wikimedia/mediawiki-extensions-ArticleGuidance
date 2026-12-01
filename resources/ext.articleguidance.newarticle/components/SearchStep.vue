@@ -5,27 +5,34 @@
 		:show-back="showOutlines"
 		@back="handleHideOutlines"
 	>
-		<cdx-text-input
-			ref="searchInput"
-			v-model="searchQuery"
-			:disabled="selectionPending"
-			:placeholder="$i18n( 'articleguidance-specialnewarticle-title-placeholder' ).text()"
-			class="ext-articleguidance-search-input"
-		>
-		</cdx-text-input>
+		<template v-if="!showOutlines">
+			<div class="ext-articleguidance-search-bar">
+				<cdx-text-input
+					ref="searchInput"
+					v-model="searchQuery"
+					:disabled="selectionPending"
+					:clearable="true"
+					:placeholder="$i18n(
+						'articleguidance-specialnewarticle-search-placeholder'
+					).text()"
+					class="ext-articleguidance-search-input"
+				>
+				</cdx-text-input>
+			</div>
 
-		<!-- Invalid title error -->
-		<cdx-message
-			v-if="invalidTitle"
-			type="error"
-			inline
-			class="ext-articleguidance-search-invalid-title"
-		>
-			{{ invalidTitleErrorText }}
-		</cdx-message>
+			<!-- Invalid title error -->
+			<cdx-message
+				v-if="invalidTitle"
+				type="error"
+				inline
+				class="ext-articleguidance-search-invalid-title"
+			>
+				{{ invalidTitleErrorText }}
+			</cdx-message>
+		</template>
 
 		<!-- Inline outlines panel -->
-		<outlines v-if="showOutlines"></outlines>
+		<outlines v-else @edit-title="handleEditTitle"></outlines>
 
 		<!-- Selection of a result: outline matching and title checks -->
 		<div v-if="selectionPending" class="ext-articleguidance-results">
@@ -37,14 +44,14 @@
 		<template v-if="!showOutlines && !selectionPending">
 			<div class="ext-articleguidance-results">
 				<!-- Loading state -->
-				<div v-if="loading">
+				<div v-if="isLoading">
 					<cdx-progress-indicator show-label>
 						{{ checkingMessage }}
 					</cdx-progress-indicator>
 				</div>
 
 				<!-- Error state -->
-				<div v-if="error || selectionError" class="ext-articleguidance-inline-error">
+				<div v-if="showError" class="ext-articleguidance-inline-error">
 					<span class="ext-articleguidance-inline-error-message">
 						{{ $i18n( 'articleguidance-specialnewarticle-search-error' ).text() }}
 					</span>
@@ -62,9 +69,14 @@
 				<template v-if="showResults">
 					<div class="ext-articleguidance-results-heading">
 						{{
-							$i18n( 'articleguidance-specialnewarticle-disambiguation-title' ).text()
+							$i18n( 'articleguidance-specialnewarticle-results-heading' ).text()
 						}}
 					</div>
+					<p class="ext-articleguidance-results-description">
+						{{
+							$i18n( 'articleguidance-specialnewarticle-results-description' ).text()
+						}}
+					</p>
 					<p
 						v-if="hasFallbackLabels"
 						class="ext-articleguidance-language-fallback-notice"
@@ -86,60 +98,48 @@
 							@click="handleSelect( result )"
 						>
 						</article-card>
+						<article-card
+							:title="$i18n(
+								'articleguidance-specialnewarticle-skip-selection'
+							).text()"
+							:description="$i18n(
+								'articleguidance-specialnewarticle-skip-selection-description'
+							).text()"
+							:icon="cdxIconNext"
+							:interactive="true"
+							class="ext-articleguidance-skip-selection"
+							@click="handleSkipSelection"
+						>
+						</article-card>
 					</div>
 				</template>
 
 				<!-- No results -->
-				<state-message v-if="showNoResults">
+				<p v-if="showNoResults" class="ext-articleguidance-search-first-to-write">
 					{{
 						$i18n(
-							'articleguidance-specialnewarticle-no-results',
+							'articleguidance-specialnewarticle-first-to-write',
 							validQuery
 						).text()
 					}}
-				</state-message>
+				</p>
 			</div>
 
-			<!-- Footer: browse fallback and (for experienced editors) skip guidance -->
+			<!-- Footer: continue without a subject and (for experienced editors) skip guidance -->
 			<div
-				v-if="showResults || showNoResults || error || showSkipGuidance"
+				v-if="showContinue || showSkipGuidance"
 				class="ext-articleguidance-search-footer"
 			>
-				<!-- Can't find option -->
 				<div
-					v-if="showResults || showNoResults || error"
-					class="ext-articleguidance-browse"
+					v-if="showContinue"
+					class="ext-articleguidance-search-continue"
 				>
-					<span class="ext-articleguidance-browse-prefix">
-						{{
-							$i18n(
-								'articleguidance-specialnewarticle-browse-outlines-prefix'
-							).text()
-						}}
-					</span>
 					<cdx-button
-						v-if="continuesWithGeneric"
-						class="ext-articleguidance-browse-link"
-						weight="quiet"
+						weight="primary"
 						action="progressive"
-						@click="handleContinueWithGeneric"
+						@click="handleContinue"
 					>
-						{{
-							$i18n(
-								'articleguidance-specialnewarticle-browse-outlines-continue'
-							).text()
-						}}
-					</cdx-button>
-					<cdx-button
-						v-else
-						class="ext-articleguidance-browse-link"
-						weight="quiet"
-						action="progressive"
-						@click="handleBrowseOutlines"
-					>
-						{{
-							$i18n( 'articleguidance-specialnewarticle-browse-outlines-link' ).text()
-						}}
+						{{ $i18n( 'articleguidance-specialnewarticle-continue' ).text() }}
 					</cdx-button>
 				</div>
 
@@ -184,19 +184,17 @@
 const { defineComponent, ref, onMounted, computed, watch, nextTick } = require( 'vue' );
 const { storeToRefs } = require( 'pinia' );
 const { CdxTextInput, CdxButton, CdxIcon, CdxProgressIndicator, CdxMessage } = require( '../codex.js' );
-const { cdxIconInfo } = require( '../icons.json' );
+const { cdxIconInfo, cdxIconNext } = require( '../icons.json' );
 const useSearchDelayed = require( '../composables/useSearchDelayed.js' );
 const useArticleGuidanceStore = require( '../stores/useArticleGuidanceStore.js' );
 const { getEditArticleUrl } = require( '../utils/articleUrl.js' );
 const { outlineEventContext } = require( '../utils/outlineSelection.js' );
 const instrument = require( '../logging/instrument.js' );
 const { scrollToTop } = require( '../utils/scroll.js' );
-const { isMobile } = require( '../utils/mobile.js' );
 const useTitleValidation = require( '../composables/useTitleValidation.js' );
 const Step = require( './Step.vue' );
 const ArticleCard = require( './ArticleCard.vue' );
 const Outlines = require( './Outlines.vue' );
-const StateMessage = require( './StateMessage.vue' );
 
 module.exports = defineComponent( {
 	name: 'SearchStep',
@@ -208,8 +206,7 @@ module.exports = defineComponent( {
 		CdxMessage,
 		Step,
 		ArticleCard,
-		Outlines,
-		StateMessage
+		Outlines
 	},
 	setup() {
 		const selectedLanguage = ref( mw.config.get( 'wgUserLanguage' ) );
@@ -217,7 +214,7 @@ module.exports = defineComponent( {
 		const store = useArticleGuidanceStore();
 		const {
 			searchQuery, showOutlines, genericOutline, hasTypedOutlines, selectionPending,
-			selectionError, selectedResult
+			selectionError, selectedResult, outlinesLoading, outlinesError
 		} = storeToRefs( store );
 
 		const searchInput = ref( null );
@@ -236,13 +233,14 @@ module.exports = defineComponent( {
 		// The loading message based on the delay state.
 		const checkingMessage = computed( () => isDelayed.value ?
 			mw.msg( 'articleguidance-specialnewarticle-checking-subject-delayed' ) :
-			mw.msg( 'articleguidance-specialnewarticle-checking-subject' ) );
+			mw.msg( 'articleguidance-specialnewarticle-identifying-subject' ) );
 
 		onMounted( () => {
-			store.loadOutlines();
+			// The search step shows the outlines error
+			store.loadOutlines().catch( () => {} );
 			if ( validQuery.value && validQuery.value.trim().length >= 1 ) {
 				performSearch( validQuery.value, 'mount' );
-			} else {
+			} else if ( searchInput.value ) {
 				searchInput.value.focus();
 			}
 		} );
@@ -259,20 +257,19 @@ module.exports = defineComponent( {
 			}
 		} );
 
+		// Set when the user leaves the outlines to edit the title
+		let focusOnReturn = false;
+
 		watch( showOutlines, ( visible ) => {
-			if ( visible ) {
-				if ( !isMobile() ) {
-					nextTick( () => {
-						if ( searchInput.value ) {
-							searchInput.value.focus();
-						}
-					} );
-				}
-			} else {
+			if ( !visible ) {
 				// Scroll after the results list has re-rendered (it is hidden
 				// while outlines are shown via v-if), so the list lands at the top.
 				nextTick( () => {
 					scrollToTop();
+					if ( focusOnReturn && searchInput.value ) {
+						searchInput.value.focus();
+					}
+					focusOnReturn = false;
 				} );
 			}
 		} );
@@ -292,27 +289,36 @@ module.exports = defineComponent( {
 			store.selectArticle( result );
 		};
 
-		// With no types to browse, the panel would only offer the generic
-		// outline, so the link continues with it directly (T437432). The
-		// generic outline is set only when the outlines are loaded. If they
-		// are not, for example after a load error, the link opens the panel,
-		// which loads them again.
-		const continuesWithGeneric = computed(
-			() => !!genericOutline.value && !hasTypedOutlines.value
-		);
-
-		// Handle browse outlines
-		const handleBrowseOutlines = () => {
-			store.browseOutlines();
+		const continueWithGeneric = ( trigger ) => {
+			instrument.logContinueWithGeneric(
+				outlineEventContext( genericOutline.value, null ),
+				trigger
+			);
+			store.selectOutline( genericOutline.value );
 		};
 
-		const handleContinueWithGeneric = () => {
-			instrument.logContinueWithGeneric( outlineEventContext( genericOutline.value, null ) );
-			store.selectOutline( genericOutline.value );
+		// With no types to browse, the panel would only offer the generic
+		// outline, so the button continues with it directly (T437432)
+		const handleContinue = () => {
+			if ( hasTypedOutlines.value ) {
+				store.browseOutlines();
+			} else {
+				continueWithGeneric( error.value ? 'search_error' : 'no_results' );
+			}
+		};
+
+		const handleSkipSelection = () => {
+			continueWithGeneric( 'skip_selection' );
 		};
 
 		// Handle going back from outlines
 		const handleHideOutlines = () => {
+			store.hideOutlines();
+		};
+
+		// The outlines close on popstate, so the watcher above sets the focus
+		const handleEditTitle = () => {
+			focusOnReturn = true;
 			store.hideOutlines();
 		};
 
@@ -349,17 +355,36 @@ module.exports = defineComponent( {
 			() => visibleResults.value.some( ( r ) => r.labelFallback )
 		);
 
-		// Computed properties for display states
+		// The outlines decide where the user continues, so the results wait for them.
+		// The generic outline is set only when the outlines are loaded.
+		const outlinesReady = computed( () => !!genericOutline.value );
+
+		const isLoading = computed(
+			() => loading.value || ( !!validQuery.value && outlinesLoading.value )
+		);
+
+		const showError = computed(
+			() => error.value || selectionError.value ||
+				( !!validQuery.value && !!outlinesError.value )
+		);
+
 		// Show Wikidata results even when a title already exists
 		const showResults = computed(
-			() => !loading.value && !!validQuery.value && results.value.length > 0
+			() => !isLoading.value && outlinesReady.value &&
+				!!validQuery.value && results.value.length > 0
 		);
 
 		const showNoResults = computed(
-			() => !loading.value &&
+			() => !isLoading.value && outlinesReady.value &&
 				!!validQuery.value &&
 				results.value.length === 0 &&
 				!error.value
+		);
+
+		// After a search error, the user can still continue without a subject
+		const showContinue = computed(
+			() => showNoResults.value ||
+				( !!error.value && !isLoading.value && outlinesReady.value )
 		);
 
 		// Return everything you want to expose to the template
@@ -369,26 +394,27 @@ module.exports = defineComponent( {
 			validQuery,
 			showOutlines,
 			selectionPending,
-			selectionError,
 			matchingMessage,
-			loading,
-			error,
+			isLoading,
+			showError,
 			invalidTitle,
 			invalidTitleErrorText,
 			visibleResults,
 			hasFallbackLabels,
 			handleSelect,
-			continuesWithGeneric,
-			handleBrowseOutlines,
-			handleContinueWithGeneric,
+			handleContinue,
+			handleSkipSelection,
 			handleHideOutlines,
+			handleEditTitle,
 			handleRetry,
 			handleSkipGuidance,
 			skipGuidanceUrl,
 			showResults,
 			showNoResults,
+			showContinue,
 			showSkipGuidance,
 			cdxIconInfo,
+			cdxIconNext,
 			checkingMessage
 		};
 	}
@@ -400,6 +426,15 @@ module.exports = defineComponent( {
 
 .ext-articleguidance-search-invalid-title {
 	margin-top: @spacing-50;
+}
+
+// Mobile: the results scroll behind the search bar
+.ext-articleguidance-search-bar {
+	position: sticky;
+	top: 0;
+	z-index: 1;
+	padding-bottom: @spacing-25;
+	background-color: @background-color-base;
 }
 
 .ext-articleguidance-search-input {
@@ -476,7 +511,18 @@ module.exports = defineComponent( {
 .ext-articleguidance-results-heading {
 	margin: 0 0 8px 0;
 	font-weight: @font-weight-bold;
-	font-size: @font-size-x-large;
+	font-size: @font-size-large;
+}
+
+.ext-articleguidance-results-description {
+	margin: 0 0 12px 0;
+	color: @color-base;
+}
+
+.ext-articleguidance-search-first-to-write {
+	margin: 0;
+	font-weight: @font-weight-bold;
+	text-align: center;
 }
 
 .ext-articleguidance-search-footer {
@@ -486,21 +532,14 @@ module.exports = defineComponent( {
 	gap: 16px;
 }
 
-.ext-articleguidance-browse {
-	display: inline-flex;
-	align-items: center;
-	gap: 4px;
-}
+.ext-articleguidance-search-continue {
+	display: flex;
+	justify-content: center;
 
-.ext-articleguidance-browse-prefix {
-	color: @color-base;
-}
-
-.ext-articleguidance-browse-link.cdx-button {
-	color: @color-progressive;
-	padding: 0;
-	min-height: auto;
-	font-size: inherit;
+	.cdx-button {
+		width: 100%;
+		max-width: 400px;
+	}
 }
 
 // Mobile: subtle full-bleed strip flush with the bottom of the panel so it
@@ -544,11 +583,23 @@ module.exports = defineComponent( {
 	// Desktop view only — Minerva (mobile view) keeps the mobile layout even
 	// on wide screens.
 	body:not( .skin-minerva ) {
+		.ext-articleguidance-search-bar {
+			position: static;
+		}
+
 		.ext-articleguidance-results-list {
 			grid-template-columns: 1fr;
 		}
 
-		// Desktop: browse and skip share a row, with skip aligned to the right.
+		.ext-articleguidance-search-first-to-write {
+			text-align: start;
+		}
+
+		.ext-articleguidance-search-continue .cdx-button {
+			width: auto;
+		}
+
+		// Desktop: continue and skip share a row, with skip aligned to the right.
 		.ext-articleguidance-search-footer {
 			flex-direction: row;
 			align-items: center;

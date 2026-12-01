@@ -168,16 +168,16 @@ function logSelectManualTopic( outline ) {
 
 /**
  * Fire when the user continues with the generic outline from the search step.
- * The search step offers this in place of the browse-by-type panel when the
- * wiki has no types (T437432).
  *
  * @param {Object} outline The generic outline, from outlineEventContext(). Its
  *   matched_qid is always null: the user chose the outline, no Wikidata match did.
+ * @param {string} trigger 'no_results' or 'search_error' for the Continue button when no
+ *   subject shows, or 'skip_selection' for the card below the subjects.
  */
-function logContinueWithGeneric( outline ) {
+function logContinueWithGeneric( outline, trigger ) {
 	const data = {};
 	data.action_subtype = 'continue_generic';
-	data.action_context = { outline: outline };
+	data.action_context = { outline: outline, trigger: trigger };
 	submit( 'select_topic', data );
 }
 

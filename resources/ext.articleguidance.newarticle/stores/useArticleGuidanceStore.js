@@ -368,7 +368,9 @@ const useArticleGuidanceStore = defineStore( 'articleGuidance', () => {
 		// Treat the outlines panel as a pushed history entry so the browser
 		// back button dismisses it (back to the results list), mirroring how
 		// it feels like a step to the user.
-		window.history.pushState( { agStep: 'search', agOutlines: true }, '' );
+		window.history.pushState(
+			{ agStep: 'search', agOutlines: true, agQuery: trimmedQuery.value }, ''
+		);
 	}
 
 	function hideOutlines() {
@@ -548,7 +550,13 @@ const useArticleGuidanceStore = defineStore( 'articleGuidance', () => {
 	window.addEventListener( 'popstate', ( event ) => {
 		if ( event.state && event.state.agStep ) {
 			currentStep.value = event.state.agStep;
-			showOutlines.value = !!event.state.agOutlines;
+			const outlinesCurrent = !!event.state.agOutlines &&
+				event.state.agQuery === trimmedQuery.value;
+			if ( event.state.agOutlines && !outlinesCurrent ) {
+				// The query changed after the user left the outlines, so the entry is out of date
+				window.history.replaceState( { agStep: event.state.agStep }, '' );
+			}
+			showOutlines.value = outlinesCurrent;
 		}
 	} );
 

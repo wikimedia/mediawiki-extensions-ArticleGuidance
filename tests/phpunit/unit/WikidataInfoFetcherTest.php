@@ -15,6 +15,7 @@ use Psr\Log\NullLogger;
 use Wikimedia\Http\MultiHttpClient;
 use Wikimedia\ObjectCache\HashBagOStuff;
 use Wikimedia\ObjectCache\WANObjectCache;
+use Wikimedia\TestingAccessWrapper;
 
 /**
  * @covers \MediaWiki\Extension\ArticleGuidance\Services\WikidataInfoFetcher
@@ -54,9 +55,14 @@ class WikidataInfoFetcherTest extends MediaWikiUnitTestCase {
 	 * @param array $responses Response by request type ('wbgetentities' or 'sparql'),
 	 *   each as [ HTTP code, decoded body ]
 	 * @param array &$batches Receives the requests of each runMulti() call
+	 * @param WANObjectCache|null $cache Cache of the fetcher, or null for an empty one
 	 * @return WikidataInfoFetcher
 	 */
-	private function getFetcher( array $responses, array &$batches = [] ): WikidataInfoFetcher {
+	private function getFetcher(
+		array $responses,
+		array &$batches = [],
+		?WANObjectCache $cache = null
+	): WikidataInfoFetcher {
 		$multiClient = $this->createMock( MultiHttpClient::class );
 		$multiClient->method( 'runMulti' )->willReturnCallback(
 			static function ( array $reqs ) use ( $responses, &$batches ) {
@@ -85,7 +91,7 @@ class WikidataInfoFetcherTest extends MediaWikiUnitTestCase {
 			$httpRequestFactory,
 			$languageFactory,
 			new NullLogger(),
-			new WANObjectCache( [ 'cache' => new HashBagOStuff() ] ),
+			$cache ?? new WANObjectCache( [ 'cache' => new HashBagOStuff() ] ),
 			[
 				[ 'superclass' => 'Q12737077', 'matchVia' => 'P106' ],
 				[ 'superclass' => 'Q16521', 'matchVia' => 'P171', 'exclude' => 'Q5' ],
@@ -109,7 +115,19 @@ class WikidataInfoFetcherTest extends MediaWikiUnitTestCase {
 		return $params;
 	}
 
-	public function testFetchesAllIdsInOneBatch(): void {
+	/**
+	 * @param array[] $batches Requests of each runMulti() call
+	 * @param string $type Request type: 'wbgetentities' or 'sparql'
+	 * @return array[] The requests of that type, in the order they were sent
+	 */
+	private static function getRequestsOfType( array $batches, string $type ): array {
+		return array_values( array_filter(
+			array_merge( ...$batches ),
+			static fn ( array $req ) => str_contains( $req['url'], 'wbgetentities' ) === ( $type === 'wbgetentities' )
+		) );
+	}
+
+	public function testFetchesAllIdsInOneRequestPerSource(): void {
 		$batches = [];
 		$fetcher = $this->getFetcher( [
 			'wbgetentities' => [ 200, self::WBGETENTITIES_BODY ],
@@ -118,11 +136,14 @@ class WikidataInfoFetcherTest extends MediaWikiUnitTestCase {
 
 		$entities = $fetcher->fetchEntitiesCached( [ 'Q515', 'Q140' ], 'en' );
 
-		$this->assertCount( 1, $batches );
-		$this->assertSame( 'Q515|Q140', self::getQueryParams( $batches[0][0] )['ids'] );
+		$wbgetentitiesReqs = self::getRequestsOfType( $batches, 'wbgetentities' );
+		$sparqlReqs = self::getRequestsOfType( $batches, 'sparql' );
+		$this->assertCount( 1, $wbgetentitiesReqs );
+		$this->assertSame( 'Q515|Q140', self::getQueryParams( $wbgetentitiesReqs[0] )['ids'] );
+		$this->assertCount( 1, $sparqlReqs );
 		$this->assertStringContainsString(
 			'VALUES ?item { wd:Q515 wd:Q140 }',
-			self::getQueryParams( $batches[0][1] )['query']
+			self::getQueryParams( $sparqlReqs[0] )['query']
 		);
 		$this->assertSame( [
 			'Q515' => [
@@ -154,7 +175,10 @@ class WikidataInfoFetcherTest extends MediaWikiUnitTestCase {
 
 		$this->assertSame(
 			[ 'Q515', 'Q140' ],
-			array_map( static fn ( array $batch ) => self::getQueryParams( $batch[0] )['ids'], $batches )
+			array_map(
+				static fn ( array $req ) => self::getQueryParams( $req )['ids'],
+				self::getRequestsOfType( $batches, 'wbgetentities' )
+			)
 		);
 		$this->assertSame( [ 'Q515', 'Q140' ], array_keys( $entities ) );
 		$this->assertSame( 'City', $entities['Q515']['label'] );
@@ -174,7 +198,7 @@ class WikidataInfoFetcherTest extends MediaWikiUnitTestCase {
 
 		$this->assertStringContainsString(
 			'?item wdt:P171* ?intermediate',
-			self::getQueryParams( $batches[0][1] )['query']
+			self::getQueryParams( self::getRequestsOfType( $batches, 'sparql' )[0] )['query']
 		);
 		$this->assertSame( 'P171', $entities['Q140']['matchVia'] );
 		$this->assertSame( 85, $entities['Q140']['hierarchyDepth'] );
@@ -223,15 +247,49 @@ class WikidataInfoFetcherTest extends MediaWikiUnitTestCase {
 		$this->assertSame( ( new CommonsThumb() )->getUrl( 'Theorem icon.svg' ), $entities['Q65943']['image'] );
 	}
 
-	public function testWbgetentitiesFailureGivesNullForEachId(): void {
+	public function testWbgetentitiesFailureKeepsHierarchy(): void {
 		$fetcher = $this->getFetcher( [
 			'wbgetentities' => [ 500, null ],
 			'sparql' => [ 200, self::INFERENCE_SPARQL_BODY ],
+		] );
+
+		$entities = $fetcher->fetchEntitiesCached( [ 'Q515', 'Q140' ], 'en' );
+
+		$this->assertNull( $entities['Q140']['label'] );
+		$this->assertSame( 'P171', $entities['Q140']['matchVia'] );
+		$this->assertSame( 85, $entities['Q140']['hierarchyDepth'] );
+	}
+
+	public function testBothFailuresGiveNullForEachId(): void {
+		$fetcher = $this->getFetcher( [
+			'wbgetentities' => [ 500, null ],
+			'sparql' => [ 500, null ],
 		] );
 
 		$this->assertSame(
 			[ 'Q515' => null, 'Q140' => null ],
 			$fetcher->fetchEntitiesCached( [ 'Q515', 'Q140' ], 'en' )
 		);
+	}
+
+	public function testHierarchyIsSharedByLanguagesAndWikis(): void {
+		$bag = new HashBagOStuff( [ 'keyspace' => 'wiki1' ] );
+		$responses = [
+			'wbgetentities' => [ 200, self::WBGETENTITIES_BODY ],
+			'sparql' => [ 200, self::INFERENCE_SPARQL_BODY ],
+		];
+		$batches = [];
+		$this->getFetcher( $responses, $batches, new WANObjectCache( [ 'cache' => $bag ] ) )
+			->fetchEntitiesCached( [ 'Q140' ], 'en' );
+		$this->getFetcher( $responses, $batches, new WANObjectCache( [ 'cache' => $bag ] ) )
+			->fetchEntitiesCached( [ 'Q140' ], 'fr' );
+		// Another wiki that uses the same cache servers
+		TestingAccessWrapper::newFromObject( $bag )->keyspace = 'wiki2';
+		$entities = $this->getFetcher( $responses, $batches, new WANObjectCache( [ 'cache' => $bag ] ) )
+			->fetchEntitiesCached( [ 'Q140' ], 'en' );
+
+		$this->assertCount( 1, self::getRequestsOfType( $batches, 'sparql' ) );
+		$this->assertCount( 3, self::getRequestsOfType( $batches, 'wbgetentities' ) );
+		$this->assertSame( 85, $entities['Q140']['hierarchyDepth'] );
 	}
 }

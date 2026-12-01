@@ -31,9 +31,10 @@ class WikidataInfoFetcher {
 	/**
 	 * Fetch Wikidata entities with caching, including hierarchy depth and match-via.
 	 *
-	 * The IDs that are not in the cache are fetched together: one wbgetentities
-	 * request and one SPARQL query for all of them, sent concurrently. If the
-	 * SPARQL query fails, each of these IDs gets no hierarchy depth.
+	 * The label, description, and image are cached by wiki and language. The
+	 * match-via and hierarchy depth do not depend on either, so all wikis share
+	 * them. The IDs that are not in a cache are fetched together: one wbgetentities
+	 * request for the label cache, and one SPARQL query for the hierarchy cache.
 	 *
 	 * When $matchVia is null, the match-via property is inferred from Wikidata superclasses
 	 * using the configured ArticleGuidanceMatchViaRules. Both P279 and P171 ancestor
@@ -44,38 +45,60 @@ class WikidataInfoFetcher {
 	 * @param string[] $wikidataIds Unique Wikidata Q IDs, at most 50 (the wbgetentities limit)
 	 * @param string $languageCode Language code
 	 * @param string|null $matchVia Explicit match-via override, or null to infer
-	 * @return array<string,array|null> Entity data by Q ID, or null on failure. Entity data
-	 *   has 'label', 'description', 'image', 'matchVia' (null means use default P31/P279
-	 *   path), and 'hierarchyDepth'.
+	 * @return array<string,array|null> Entity data by Q ID, or null if both requests failed.
+	 *   Entity data has 'label', 'description', 'image', 'matchVia' (null means use default
+	 *   P31/P279 path), and 'hierarchyDepth'. Each is null when its request failed.
 	 */
 	public function fetchEntitiesCached( array $wikidataIds, string $languageCode, ?string $matchVia = null ): array {
 		if ( $wikidataIds === [] ) {
 			return [];
 		}
-		$values = $this->cache->getMultiWithUnionSetCallback(
+		$labels = $this->cache->getMultiWithUnionSetCallback(
 			$this->cache->makeMultiKeys(
 				$wikidataIds,
-				// Cache key version - increment to invalidate old cache entries
 				fn ( string $id ) => $this->cache->makeKey(
-					'articleguidance', 'wikidata', $id, $languageCode, $matchVia ?? 'infer', 'v12'
+					'articleguidance', 'wikidata-labels', $id, $languageCode, 'v1'
 				)
 			),
 			WANObjectCache::TTL_WEEK,
-			fn ( array $ids, array &$ttls ) => $this->fetchEntities( $ids, $languageCode, $matchVia, $ttls ),
+			fn ( array $ids, array &$ttls ) => $this->fetchLabels( $ids, $languageCode, $ttls ),
 			[ 'pcTTL' => WANObjectCache::TTL_PROC_LONG ]
 		);
-		return array_combine( $wikidataIds, array_values( $values ) );
+		// The rules decide the inferred match-via, and each wiki can have different rules
+		$hierarchyScope = sha1( json_encode( $this->matchViaRules ) );
+		$hierarchies = $this->cache->getMultiWithUnionSetCallback(
+			$this->cache->makeMultiKeys(
+				$wikidataIds,
+				fn ( string $id ) => $this->cache->makeGlobalKey(
+					'articleguidance', 'wikidata-hierarchy', $hierarchyScope, $id, $matchVia ?? 'infer', 'v1'
+				)
+			),
+			WANObjectCache::TTL_WEEK,
+			fn ( array $ids, array &$ttls ) => $this->fetchHierarchies( $ids, $matchVia, $ttls ),
+			[ 'pcTTL' => WANObjectCache::TTL_PROC_LONG ]
+		);
+
+		$labelValues = array_values( $labels );
+		$hierarchyValues = array_values( $hierarchies );
+		$entities = [];
+		foreach ( array_values( $wikidataIds ) as $index => $id ) {
+			$labelData = $labelValues[$index];
+			$hierarchyData = $hierarchyValues[$index];
+			$entities[$id] = $labelData === null && $hierarchyData === null ? null :
+				( $labelData ?? [ 'label' => null, 'description' => null, 'image' => null ] ) +
+				( $hierarchyData ?? [ 'matchVia' => $matchVia, 'hierarchyDepth' => null ] );
+		}
+		return $entities;
 	}
 
 	/**
 	 * @param string[] $ids Wikidata Q IDs
 	 * @param string $languageCode Language code
-	 * @param string|null $matchVia Explicit match-via override, or null to infer
 	 * @param int[] &$ttls Cache TTL by Q ID
-	 * @return array<string,array|null> Entity data by Q ID, or null on failure
+	 * @return array<string,array|null> Label, description, and image by Q ID, or null on failure
 	 */
-	private function fetchEntities( array $ids, string $languageCode, ?string $matchVia, array &$ttls ): array {
-		$wbgetentitiesReq = [
+	private function fetchLabels( array $ids, string $languageCode, array &$ttls ): array {
+		$responses = $this->httpRequestFactory->createMultiClient()->runMulti( [ [
 			'method' => 'GET',
 			'url' => $this->wikidataUrls->getApiUrl( [
 				'action' => 'wbgetentities',
@@ -85,33 +108,50 @@ class WikidataInfoFetcher {
 				'languagefallback' => '1',
 				'format' => 'json'
 			] )
-		];
-		$sparqlQuery = $matchVia !== null
-			? $this->buildDepthSparql( $ids, $matchVia )
-			: $this->buildInferenceAndDepthSparql( $ids );
-		$responses = $this->httpRequestFactory->createMultiClient()->runMulti(
-			[ $wbgetentitiesReq, $this->buildSparqlRequest( $sparqlQuery ) ],
-			[],
-			__METHOD__
-		);
-
+		] ], [], __METHOD__ );
 		$entities = $this->processEntities(
 			$this->decodeWbgetentitiesResponse( $responses[0]['response'] ) ?? [],
 			$languageCode
 		);
-		$depths = $matchVia !== null
-			? $this->processDepthSparqlResponse( $responses[1]['response'], $matchVia )
-			: $this->processInferenceAndDepthSparqlResponse( $responses[1]['response'] );
 
 		$results = [];
 		foreach ( $ids as $id ) {
-			$entityData = $entities[$id] ?? null;
-			$depthData = $depths[$id] ?? [ 'matchVia' => $matchVia, 'hierarchyDepth' => null ];
-			if ( $entityData === null || $depthData['hierarchyDepth'] === null ) {
+			$results[$id] = $entities[$id] ?? null;
+			if ( $results[$id] === null ) {
 				// Retry a failure soon
 				$ttls[$id] = WANObjectCache::TTL_MINUTE * 5;
 			}
-			$results[$id] = $entityData === null ? null : $entityData + $depthData;
+		}
+		return $results;
+	}
+
+	/**
+	 * @param string[] $ids Wikidata Q IDs
+	 * @param string|null $matchVia Explicit match-via override, or null to infer
+	 * @param int[] &$ttls Cache TTL by Q ID
+	 * @return array<string,array|null> Match-via and hierarchy depth by Q ID, or null on failure
+	 */
+	private function fetchHierarchies( array $ids, ?string $matchVia, array &$ttls ): array {
+		$sparqlQuery = $matchVia !== null
+			? $this->buildDepthSparql( $ids, $matchVia )
+			: $this->buildInferenceAndDepthSparql( $ids );
+		$responses = $this->httpRequestFactory->createMultiClient()->runMulti(
+			[ $this->buildSparqlRequest( $sparqlQuery ) ],
+			[],
+			__METHOD__
+		);
+		$depths = $matchVia !== null
+			? $this->processDepthSparqlResponse( $responses[0]['response'], $matchVia )
+			: $this->processInferenceAndDepthSparqlResponse( $responses[0]['response'] );
+
+		$results = [];
+		foreach ( $ids as $id ) {
+			$depthData = $depths[$id] ?? null;
+			$results[$id] = $depthData !== null && $depthData['hierarchyDepth'] !== null ? $depthData : null;
+			if ( $results[$id] === null ) {
+				// Retry a failure soon
+				$ttls[$id] = WANObjectCache::TTL_MINUTE * 5;
+			}
 		}
 		return $results;
 	}

@@ -218,7 +218,7 @@ class SpecialOutlines extends SpecialPage {
 			return;
 		}
 
-		$entities = $this->wikidataInfoFetcher->fetchEntitiesCached( $qIds, $this->getLanguage()->getCode() );
+		$entities = $this->fetchTypeEntities( $qIds );
 		$types = [];
 		$cards = '';
 		foreach ( $qIds as $qId ) {
@@ -264,6 +264,30 @@ class SpecialOutlines extends SpecialPage {
 				'data-page-name' => $this->getDefaultPageName( $types[0], $prefix ),
 			] )
 		);
+	}
+
+	/**
+	 * A suggested type uses its configured match-via, as in ListOutlinesHandler, so
+	 * both share the cached hierarchy. Other types infer it.
+	 *
+	 * @param string[] $qIds Wikidata Q IDs of the article types
+	 * @return array<string,array|null> Entity data by Q ID, from WikidataInfoFetcher::fetchEntitiesCached()
+	 */
+	private function fetchTypeEntities( array $qIds ): array {
+		$configuredMatchVia = array_column(
+			$this->config->get( 'ArticleGuidanceSuggestedArticleTypes' ), 'matchVia', 'id'
+		);
+		$idsByMatchVia = [];
+		foreach ( $qIds as $qId ) {
+			$idsByMatchVia[$configuredMatchVia[$qId] ?? ''][] = $qId;
+		}
+		$entities = [];
+		foreach ( $idsByMatchVia as $matchVia => $ids ) {
+			$entities += $this->wikidataInfoFetcher->fetchEntitiesCached(
+				$ids, $this->getLanguage()->getCode(), $matchVia === '' ? null : (string)$matchVia
+			);
+		}
+		return $entities;
 	}
 
 	/**

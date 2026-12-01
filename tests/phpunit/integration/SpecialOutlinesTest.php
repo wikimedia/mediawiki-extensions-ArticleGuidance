@@ -39,7 +39,11 @@ class SpecialOutlinesTest extends SpecialPageTestBase {
 		$outlineService->method( 'getDefaultGenericOutlineWikitext' )->willReturn( 'Default generic guidance' );
 
 		$infoFetcher = $this->createMock( WikidataInfoFetcher::class );
-		$infoFetcher->method( 'fetchEntitiesCached' )->willReturn( [ 'Q5' => [ 'label' => 'human' ] ] );
+		$infoFetcher->method( 'fetchEntitiesCached' )->willReturnCallback(
+			static fn ( array $ids, string $languageCode, ?string $matchVia ): array => array_fill_keys(
+				$ids, [ 'label' => 'human', 'matchVia' => $matchVia ]
+			)
+		);
 		$infoFetcher->method( 'fetchBasicEntities' )->willReturn( [ 'Q5' => [ 'label' => 'human' ] ] );
 
 		$services = $this->getServiceContainer();
@@ -83,6 +87,22 @@ class SpecialOutlinesTest extends SpecialPageTestBase {
 
 		$this->assertStringContainsString( 'id="ext-articleguidance-outlinebuilder"', $html );
 		$this->assertStringContainsString( '&quot;id&quot;:&quot;Q5&quot;', $html );
+	}
+
+	public function testOutlineBuilderUsesConfiguredMatchVia(): void {
+		$this->overrideConfigValue( 'ArticleGuidanceSuggestedArticleTypes', [
+			[ 'id' => 'Q33999', 'matchVia' => 'P106' ],
+			[ 'id' => 'Q11424' ],
+		] );
+
+		[ $html ] = $this->executeSpecialPage( 'Q33999,Q11424,Q5' );
+
+		$this->assertStringContainsString( '&quot;id&quot;:&quot;Q33999&quot;,&quot;label&quot;:&quot;human&quot;,'
+			. '&quot;matchVia&quot;:&quot;P106&quot;', $html );
+		$this->assertStringContainsString( '&quot;id&quot;:&quot;Q11424&quot;,&quot;label&quot;:&quot;human&quot;,'
+			. '&quot;matchVia&quot;:null', $html );
+		$this->assertStringContainsString( '&quot;id&quot;:&quot;Q5&quot;,&quot;label&quot;:&quot;human&quot;,'
+			. '&quot;matchVia&quot;:null', $html );
 	}
 
 	public function testInvalidTypes(): void {

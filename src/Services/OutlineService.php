@@ -27,6 +27,9 @@ class OutlineService {
 	/** Each article type costs Wikidata requests when an outline is saved */
 	public const MAX_ARTICLE_TYPES = 10;
 
+	/** Parent page, in the project namespace, of new outlines when the wiki has none */
+	private const DEFAULT_PAGE_PREFIX_MESSAGE = 'articleguidance-outline-page-prefix';
+
 	/** Blob fields of an articleTypes entry that are not served */
 	private const ITEM_FIELDS = [ 'itemLabel' => true, 'itemDescription' => true, 'itemImage' => true ];
 
@@ -226,6 +229,43 @@ class OutlineService {
 	 */
 	public function getLastModified(): ?string {
 		return $this->getData()['lastModified'];
+	}
+
+	/**
+	 * Get the parent page of most outline pages, so that new outlines go next
+	 * to the wiki's outlines. On a tie, the parent of the oldest outline wins.
+	 * When no outline page is a subpage, it is a default page in the project namespace.
+	 *
+	 * @return string Prefixed title text, without the trailing slash. Empty if
+	 *   the default message makes no valid title.
+	 */
+	public function getPagePrefix(): string {
+		// Every outline page claims at least one key
+		$pages = [];
+		foreach ( $this->getData()['claims'] as $claimPages ) {
+			$pages += $claimPages;
+		}
+		// Count from the oldest page, so that the stable sort keeps it first on a tie
+		ksort( $pages );
+		$counts = [];
+		foreach ( $pages as $member ) {
+			$fullName = $member->getPrefixedText();
+			$slash = strrpos( $fullName, '/' );
+			if ( $slash !== false ) {
+				$parent = substr( $fullName, 0, $slash );
+				$counts[$parent] = ( $counts[$parent] ?? 0 ) + 1;
+			}
+		}
+		arsort( $counts );
+		$parent = array_key_first( $counts );
+		if ( $parent !== null ) {
+			return (string)$parent;
+		}
+		$defaultTitle = $this->titleFactory->makeTitleSafe(
+			NS_PROJECT,
+			$this->contentMessage( self::DEFAULT_PAGE_PREFIX_MESSAGE )->text()
+		);
+		return $defaultTitle ? $defaultTitle->getPrefixedText() : '';
 	}
 
 	/**

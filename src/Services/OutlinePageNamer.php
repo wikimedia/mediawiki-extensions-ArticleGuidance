@@ -10,7 +10,8 @@ use MediaWiki\Title\Title;
 use MediaWiki\Title\TitleFactory;
 
 /**
- * Chooses the page that a new outline is created on: "<prefix>/<Name>".
+ * Chooses the page that a new outline is created on: "<prefix>/<Name>",
+ * where the prefix comes from OutlineService::getPagePrefix().
  */
 class OutlinePageNamer {
 
@@ -18,7 +19,7 @@ class OutlinePageNamer {
 		private readonly TitleFactory $titleFactory,
 		private readonly LinkBatchFactory $linkBatchFactory,
 		private readonly Language $contentLanguage,
-		private readonly string $prefix,
+		private readonly OutlineService $outlineService,
 	) {
 	}
 
@@ -73,7 +74,7 @@ class OutlinePageNamer {
 		if ( $subpage === '' ) {
 			return null;
 		}
-		$prefix = rtrim( trim( $this->prefix ), '/' );
+		$prefix = $this->outlineService->getPagePrefix();
 		// MediaWiki capitalizes the first letter of a title, but not of a subpage
 		$subpage = $this->contentLanguage->ucfirst( $subpage );
 		return $this->titleFactory->newFromText( $prefix === '' ? $subpage : "$prefix/$subpage" );

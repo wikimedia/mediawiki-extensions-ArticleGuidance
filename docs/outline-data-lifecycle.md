@@ -154,10 +154,14 @@ wiki. On a development or test wiki, `ArticleGuidanceOutlineBuilderSourceApi` se
 to read them from, e.g. `https://en.wikipedia.org/w/api.php`. The draft covers all of the
 types (`article-type="Q1 Q2"`), and the example articles are shared between them. **Choose example articles** shows where the maintainer can change them.
 
-The maintainer can change the name of the new outline page. The page is always a subpage of
-`ArticleGuidanceOutlinePagePrefix`. The default name is the content-language label of the primary
-type, and `OutlinePageNamer` adds the Q ID when the label is taken. The field shows an error when
-the page exists, because the editor preloads the draft only on a new page.
+The maintainer can change the full title of the new outline page. The default parent page
+(`OutlineService::getPagePrefix()`) is the parent of most of the wiki's outline pages, so new
+outlines go next to the existing ones. On a tie, the parent of the oldest outline wins. When no
+outline page is a subpage, it is the `articleguidance-outline-page-prefix` message in the project
+namespace (`Project:Article guidance` in English). The default name is the
+content-language label of the primary type, and `OutlinePageNamer` adds the Q ID when the label is
+taken. The field shows an error when the page exists, because the editor preloads the draft only
+on a new page, and when the page is in a content namespace.
 
 **Create outline** saves the draft with `POST /articleguidance/v1/outline-draft/{types}`, where
 `{types}` is the comma-separated Q IDs, as in `Special:Outlines/Q1,Q2`. It waits for the draft if
@@ -170,8 +174,8 @@ rate limit; the wiki decides who can save the outline page. The browser then ope
 because VisualEditor sends it to its API, but not other URL parameters. A special page has no
 content, so core preloads nothing from it.
 
-`OutlinePreloadHandler` (`EditFormPreloadText`) preloads the user's draft on a new page under the
-prefix, or an empty `<article-guidance>` skeleton with all the types when there is no draft. It
+`OutlinePreloadHandler` (`EditFormPreloadText`) preloads the user's draft on a new page outside
+the content namespaces, or an empty `<article-guidance>` skeleton with all the types when there is no draft. It
 reads the types from the `Special:Outlines` subpage in `preload`. For the generic outline
 (`preload=Special:Outlines/*`) it preloads the default generic guidance from the content-language
 messages. Saving the page in the editor is where drafting joins the lifecycle above: the save

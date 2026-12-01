@@ -4,7 +4,6 @@ declare( strict_types = 1 );
 
 namespace MediaWiki\Extension\ArticleGuidance\Tests\Unit;
 
-use MediaWiki\Config\HashConfig;
 use MediaWiki\Context\RequestContext;
 use MediaWiki\Extension\ArticleGuidance\Hooks\OutlinePreloadHandler;
 use MediaWiki\Extension\ArticleGuidance\Services\OutlineDraftStore;
@@ -31,6 +30,7 @@ class OutlinePreloadHandlerTest extends MediaWikiUnitTestCase {
 		$title = $this->createMock( Title::class );
 		$title->method( 'getNamespace' )->willReturn( $namespace );
 		$title->method( 'getDBkey' )->willReturn( $dbKey );
+		$title->method( 'isContentPage' )->willReturn( $namespace === NS_MAIN );
 		return $title;
 	}
 
@@ -61,9 +61,6 @@ class OutlinePreloadHandlerTest extends MediaWikiUnitTestCase {
 		$outlineService->method( 'getDefaultGenericOutlineWikitext' )->willReturn( 'Default generic outline' );
 		$titleFactory = $this->createMock( TitleFactory::class );
 		$titleFactory->method( 'newFromText' )->willReturnCallback( function ( string $text ) {
-			if ( $text === 'Project:Article guidance' ) {
-				return $this->makeTitle( NS_PROJECT, 'Article_guidance' );
-			}
 			if ( str_starts_with( $text, 'Special:' ) ) {
 				return $this->makeTitle( NS_SPECIAL, substr( $text, strlen( 'Special:' ) ) );
 			}
@@ -75,7 +72,6 @@ class OutlinePreloadHandlerTest extends MediaWikiUnitTestCase {
 			return [ $name === 'Outlines' ? 'Outlines' : null, $subPage ];
 		} );
 		$handler = new OutlinePreloadHandler(
-			new HashConfig( [ 'ArticleGuidanceOutlinePagePrefix' => 'Project:Article guidance' ] ),
 			$titleFactory,
 			$specialPageFactory,
 			$draftStore,
@@ -97,6 +93,15 @@ class OutlinePreloadHandlerTest extends MediaWikiUnitTestCase {
 		$this->assertStringContainsString( "<recommended-sources>\n</recommended-sources>", $text );
 		$this->assertStringContainsString( "<discouraged-sources>\n</discouraged-sources>", $text );
 		$this->assertStringEndsWith( "</article-guidance>\n", $text );
+	}
+
+	public function testPreloadsOnAnyPageOutsideContentNamespaces(): void {
+		$text = $this->runPreload(
+			NS_USER,
+			'Example/Painting',
+			[ 'preload' => 'Special:Outlines/Q3305213' ]
+		);
+		$this->assertSame( OutlinePreloadHandler::buildSkeleton( [ 'Q3305213' ] ), $text );
 	}
 
 	public function testPreloadsDraftOfUser(): void {
@@ -154,21 +159,9 @@ class OutlinePreloadHandlerTest extends MediaWikiUnitTestCase {
 			[ 'preload' => 'Special:Outlines/Q1" onclick="x' ],
 			'',
 		];
-		yield 'page outside the prefix' => [
+		yield 'article' => [
 			NS_MAIN,
 			'Painting',
-			[ 'preload' => 'Special:Outlines/Q3305213' ],
-			'',
-		];
-		yield 'same name in another namespace' => [
-			NS_MEDIAWIKI,
-			'Article_guidance/Painting',
-			[ 'preload' => 'Special:Outlines/Q3305213' ],
-			'',
-		];
-		yield 'prefix page itself' => [
-			NS_PROJECT,
-			'Article_guidance',
 			[ 'preload' => 'Special:Outlines/Q3305213' ],
 			'',
 		];

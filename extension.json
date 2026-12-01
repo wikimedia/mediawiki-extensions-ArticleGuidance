@@ -75,10 +75,6 @@
 				}
 			]
 		},
-		"ArticleGuidanceOutlinePagePrefix": {
-			"value": "Project:Article guidance",
-			"description": "Page title prefix for outline pages. The outline builder proposes '<prefix>/<label>' as the page to save an outline to. 'Project:' resolves to the wiki's project namespace."
-		},
 		"ArticleGuidanceOutlineBuilderSourceApi": {
 			"value": "",
 			"description": "URL of the api.php of the wiki that the outline builder reads example articles from, e.g. 'https://en.wikipedia.org/w/api.php'. Empty uses the local wiki. Only for development and test wikis, which have no real articles."
@@ -355,7 +351,6 @@
 		"OutlinePreload": {
 			"class": "MediaWiki\\Extension\\ArticleGuidance\\Hooks\\OutlinePreloadHandler",
 			"services": [
-				"MainConfig",
 				"TitleFactory",
 				"SpecialPageFactory",
 				"ArticleGuidanceOutlineDraftStore",
@@ -750,6 +745,7 @@
 				"articleguidance-outlinebuilder-page-label",
 				"articleguidance-outlinebuilder-page-invalid",
 				"articleguidance-outlinebuilder-page-exists",
+				"articleguidance-outlinebuilder-page-content",
 				"articleguidance-outlinebuilder-status-no-results",
 				"articleguidance-outlinebuilder-status-error",
 				"articleguidance-outlinebuilder-advanced",

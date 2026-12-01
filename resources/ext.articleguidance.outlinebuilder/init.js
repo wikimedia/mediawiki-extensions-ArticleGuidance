@@ -7,7 +7,6 @@ if ( container ) {
 	if ( types.length > 0 ) {
 		Vue.createMwApp( App, {
 			types,
-			pagePrefix: container.getAttribute( 'data-page-prefix' ) || '',
 			defaultPageName: container.getAttribute( 'data-page-name' ) || ''
 		} ).mount( container );
 	}

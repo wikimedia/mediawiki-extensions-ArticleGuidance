@@ -639,4 +639,70 @@ class OutlineServiceTest extends MediaWikiIntegrationTestCase {
 		$this->assertSame( '', $outlines[1]['description'] );
 		$this->assertNull( $outlines[1]['thumbnail'] );
 	}
+
+	public function testPagePrefixIsParentOfMostOutlines(): void {
+		$service = $this->getService(
+			[
+				$this->makeMember( 1, 'Projet:Aide/Entreprise' ),
+				$this->makeMember( 2, 'Projet:Guide/Film' ),
+				$this->makeMember( 3, 'Projet:Guide/Livre' ),
+			],
+			[
+				1 => $this->makeBlob( [ 'Q4830453' ] ),
+				2 => $this->makeBlob( [ 'Q11424' ] ),
+				3 => $this->makeBlob( [ 'Q7725634' ] ),
+			]
+		);
+
+		$this->assertSame( 'Projet:Guide', $service->getPagePrefix() );
+	}
+
+	public function testPagePrefixTieGoesToOldestOutline(): void {
+		// Members are in sort-key order, which is not creation order
+		$service = $this->getService(
+			[
+				$this->makeMember( 7, 'Projet:Aide/Entreprise' ),
+				$this->makeMember( 3, 'Projet:Guide/Film' ),
+			],
+			[ 7 => $this->makeBlob( [ 'Q4830453' ] ), 3 => $this->makeBlob( [ 'Q11424' ] ) ]
+		);
+
+		$this->assertSame( 'Projet:Guide', $service->getPagePrefix() );
+	}
+
+	public function testPagePrefixIsParentOfDeepestLevel(): void {
+		$service = $this->getService(
+			[ $this->makeMember( 1, 'Wikipedia:Guide/Outlines/Company' ) ],
+			[ 1 => $this->makeBlob( [ 'Q4830453' ] ) ]
+		);
+
+		$this->assertSame( 'Wikipedia:Guide/Outlines', $service->getPagePrefix() );
+	}
+
+	public static function provideDefaultPagePrefix(): iterable {
+		yield 'no outlines' => [ [], [] ];
+		yield 'no outline is a subpage' => [
+			[ [ 1, 'Wikipedia:Company outline' ] ],
+			[ 1 => [ 'Q4830453' ] ],
+		];
+		yield 'subpage without outline data' => [
+			[ [ 1, 'Wikipedia:Guide/Company' ] ],
+			[],
+		];
+	}
+
+	/**
+	 * @dataProvider provideDefaultPagePrefix
+	 */
+	public function testDefaultPagePrefixIsMessageInProjectNamespace( array $members, array $qIdsById ): void {
+		$service = $this->getService(
+			array_map( fn ( array $member ) => $this->makeMember( ...$member ), $members ),
+			array_map( fn ( array $qIds ) => $this->makeBlob( $qIds ), $qIdsById )
+		);
+
+		$this->assertSame(
+			Title::makeTitle( NS_PROJECT, 'Article guidance' )->getPrefixedText(),
+			$service->getPagePrefix()
+		);
+	}
 }

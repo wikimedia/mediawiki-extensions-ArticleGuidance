@@ -252,7 +252,6 @@ class SpecialOutlines extends SpecialPage {
 			->params( $this->getLanguage()->commaList( $labels ), $this->getLanguage()->commaList( $qIds ) )
 			->text() );
 
-		$prefix = rtrim( trim( $this->config->get( 'ArticleGuidanceOutlinePagePrefix' ) ), '/' );
 		$out->addModuleStyles( [ 'ext.articleguidance.outlines.styles' ] );
 		$out->addModules( [ 'ext.articleguidance.outlinebuilder' ] );
 		$out->addHTML(
@@ -260,8 +259,7 @@ class SpecialOutlines extends SpecialPage {
 			Html::element( 'div', [
 				'id' => 'ext-articleguidance-outlinebuilder',
 				'data-types' => json_encode( $types ),
-				'data-page-prefix' => $prefix,
-				'data-page-name' => $this->getDefaultPageName( $types[0], $prefix ),
+				'data-page-name' => $this->getDefaultPageName( $types[0] ),
 			] )
 		);
 	}
@@ -343,10 +341,9 @@ class SpecialOutlines extends SpecialPage {
 
 	/**
 	 * @param array{id: string, label: string} $primary Primary article type of the outline
-	 * @param string $prefix Outline page prefix, without the trailing slash
-	 * @return string Subpage name of a free outline page, or empty if no name is free
+	 * @return string Prefixed title of a free outline page, or empty if no name is free
 	 */
-	private function getDefaultPageName( array $primary, string $prefix ): string {
+	private function getDefaultPageName( array $primary ): string {
 		// The page name is for the wiki's editors, so it is in the content language
 		$contentLanguage = $this->getContentLanguage()->getCode();
 		$label = $contentLanguage === $this->getLanguage()->getCode()
@@ -357,12 +354,7 @@ class SpecialOutlines extends SpecialPage {
 		$outlineTitle = $this->outlinePageNamer->getFreeTitles(
 			[ $primary['id'] => OutlinePageNamer::getNamesForType( $primary['id'], $label ) ]
 		)[$primary['id']] ?? null;
-		if ( !$outlineTitle ) {
-			return '';
-		}
-		$fullName = $outlineTitle->getPrefixedText();
-		$prefixTitle = $this->titleFactory->newFromText( $prefix );
-		return $prefixTitle ? substr( $fullName, strlen( $prefixTitle->getPrefixedText() ) + 1 ) : $fullName;
+		return $outlineTitle ? $outlineTitle->getPrefixedText() : '';
 	}
 
 	/**

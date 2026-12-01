@@ -16,16 +16,10 @@
 			<template #label>
 				{{ $i18n( 'articleguidance-outlinebuilder-page-label' ).text() }}
 			</template>
-			<div class="ext-articleguidance-outlinebuilder__page-name">
-				<span
-					v-if="pagePrefix"
-					class="ext-articleguidance-outlinebuilder__page-prefix"
-				>{{ pagePrefix }}/</span>
-				<cdx-text-input
-					v-model="pageName"
-					:disabled="creating"
-				></cdx-text-input>
-			</div>
+			<cdx-text-input
+				v-model="pageName"
+				:disabled="creating"
+			></cdx-text-input>
 		</cdx-field>
 
 		<div class="ext-articleguidance-outlinebuilder__generate">
@@ -157,12 +151,7 @@ module.exports = defineComponent( {
 			type: Array,
 			required: true
 		},
-		// Outline pages are subpages of this prefix, so that the editor preloads the draft
-		pagePrefix: {
-			type: String,
-			default: ''
-		},
-		// Free subpage name for the outline. Empty when no name is free.
+		// Full title of a free outline page. Empty when no name is free.
 		defaultPageName: {
 			type: String,
 			default: ''
@@ -229,8 +218,11 @@ module.exports = defineComponent( {
 			if ( name === '' ) {
 				return null;
 			}
-			return mw.Title.newFromText( props.pagePrefix ? props.pagePrefix + '/' + name : name );
+			return mw.Title.newFromText( name );
 		} );
+		// OutlinePreloadHandler does not preload the outline into articles
+		const isContentPage = computed( () => pageTitle.value !== null &&
+			mw.config.get( 'wgContentNamespaces' ).includes( pageTitle.value.getNamespaceId() ) );
 		// The default name is free, so it needs no check
 		const pageExists = ref( false );
 		const pageChecking = ref( false );
@@ -267,9 +259,12 @@ module.exports = defineComponent( {
 			if ( pageName.value.trim() !== '' && pageTitle.value === null ) {
 				return mw.msg( 'articleguidance-outlinebuilder-page-invalid' );
 			}
+			if ( isContentPage.value ) {
+				return mw.msg( 'articleguidance-outlinebuilder-page-content' );
+			}
 			return pageExists.value ? mw.msg( 'articleguidance-outlinebuilder-page-exists' ) : null;
 		} );
-		const pageReady = computed( () => pageTitle.value !== null &&
+		const pageReady = computed( () => pageTitle.value !== null && !isContentPage.value &&
 			!pageExists.value && !pageChecking.value );
 		// OutlinePreloadHandler reads the types from the preload value. VisualEditor
 		// sends preload to its API, but not other URL parameters.
@@ -438,24 +433,6 @@ module.exports = defineComponent( {
 
 .ext-articleguidance-outlinebuilder__page {
 	max-width: 42em;
-}
-
-// The prefix is fixed, so it is text in front of the field for the subpage name
-.ext-articleguidance-outlinebuilder__page-name {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-
-	.cdx-text-input {
-		flex: 1;
-		min-width: 0;
-	}
-}
-
-.ext-articleguidance-outlinebuilder__page-prefix {
-	margin-right: @spacing-25;
-	color: @color-subtle;
-	white-space: nowrap;
 }
 
 .ext-articleguidance-outlinebuilder__advanced-toggle {

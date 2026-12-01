@@ -59,7 +59,7 @@ return [
 			$services->getTitleFactory(),
 			$services->getLinkBatchFactory(),
 			$services->getContentLanguage(),
-			$services->getMainConfig()->get( 'ArticleGuidanceOutlinePagePrefix' ),
+			$services->getService( 'ArticleGuidanceOutlineService' ),
 		);
 	},
 	'ArticleGuidanceOutlineService' => static function ( MediaWikiServices $services ): OutlineService {

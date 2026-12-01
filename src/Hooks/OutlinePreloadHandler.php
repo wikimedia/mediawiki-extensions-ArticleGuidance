@@ -4,7 +4,6 @@ declare( strict_types = 1 );
 
 namespace MediaWiki\Extension\ArticleGuidance\Hooks;
 
-use MediaWiki\Config\Config;
 use MediaWiki\Context\RequestContext;
 use MediaWiki\Extension\ArticleGuidance\Services\OutlineDraftStore;
 use MediaWiki\Extension\ArticleGuidance\Services\OutlineService;
@@ -25,7 +24,6 @@ use MediaWiki\Title\TitleFactory;
 class OutlinePreloadHandler implements EditFormPreloadTextHook {
 
 	public function __construct(
-		private readonly Config $config,
 		private readonly TitleFactory $titleFactory,
 		private readonly SpecialPageFactory $specialPageFactory,
 		private readonly OutlineDraftStore $draftStore,
@@ -51,14 +49,8 @@ class OutlinePreloadHandler implements EditFormPreloadTextHook {
 		if ( !$isGeneric && $qIds === [] ) {
 			return;
 		}
-		// The parameter can only make outline pages, not add the tag to other pages
-		$prefix = $this->titleFactory->newFromText(
-			$this->config->get( 'ArticleGuidanceOutlinePagePrefix' )
-		);
-		if ( !$prefix
-			|| $title->getNamespace() !== $prefix->getNamespace()
-			|| !str_starts_with( $title->getDBkey(), $prefix->getDBkey() . '/' )
-		) {
+		// The parameter can only make outline pages, not add the tag to articles
+		if ( $title->isContentPage() ) {
 			return;
 		}
 

@@ -5,7 +5,9 @@ declare( strict_types = 1 );
 namespace MediaWiki\Extension\ArticleGuidance\Specials;
 
 use MediaWiki\Config\Config;
+use MediaWiki\Exception\ErrorPageError;
 use MediaWiki\Extension\ArticleGuidance\Services\CommonsThumb;
+use MediaWiki\Extension\ArticleGuidance\Services\FeatureState;
 use MediaWiki\Extension\ArticleGuidance\Services\OutlinePageNamer;
 use MediaWiki\Extension\ArticleGuidance\Services\OutlineService;
 use MediaWiki\Extension\ArticleGuidance\Services\WikidataInfoFetcher;
@@ -38,14 +40,26 @@ class SpecialOutlines extends SpecialPage {
 		private readonly TitleFactory $titleFactory,
 		private readonly Config $config,
 		private readonly OutlinePageNamer $outlinePageNamer,
+		private readonly FeatureState $featureState,
 	) {
 		parent::__construct( 'Outlines' );
+	}
+
+	/** @inheritDoc */
+	public function isListed() {
+		return $this->featureState->isEnabled();
 	}
 
 	/**
 	 * @param string|null $subPage
 	 */
 	public function execute( $subPage ) {
+		if ( !$this->featureState->isEnabled() ) {
+			throw new ErrorPageError(
+				'articleguidance-disabled-title',
+				'articleguidance-disabled'
+			);
+		}
 		$this->setHeaders();
 
 		$subPage = $subPage !== null ? trim( $subPage ) : '';

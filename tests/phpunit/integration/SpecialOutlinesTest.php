@@ -4,6 +4,9 @@ declare( strict_types = 1 );
 
 namespace MediaWiki\Extension\ArticleGuidance\Tests\Integration;
 
+use MediaWiki\Config\HashConfig;
+use MediaWiki\Exception\ErrorPageError;
+use MediaWiki\Extension\ArticleGuidance\Services\FeatureState;
 use MediaWiki\Extension\ArticleGuidance\Services\OutlineService;
 use MediaWiki\Extension\ArticleGuidance\Services\WikidataInfoFetcher;
 use MediaWiki\Extension\ArticleGuidance\Specials\SpecialOutlines;
@@ -20,6 +23,9 @@ class SpecialOutlinesTest extends SpecialPageTestBase {
 		'generic' => true,
 		'default' => true,
 	];
+
+	/** Value of ArticleGuidanceEnabled that the page under test gets. */
+	private bool $enabled = true;
 
 	protected function setUp(): void {
 		parent::setUp();
@@ -43,8 +49,18 @@ class SpecialOutlinesTest extends SpecialPageTestBase {
 			$infoFetcher,
 			$services->getTitleFactory(),
 			$services->getMainConfig(),
-			$services->getService( 'ArticleGuidanceOutlinePageNamer' )
+			$services->getService( 'ArticleGuidanceOutlinePageNamer' ),
+			new FeatureState( new HashConfig( [
+				'ArticleGuidanceEnabled' => $this->enabled,
+			] ) )
 		);
+	}
+
+	public function testErrorWhenFeatureIsDisabled(): void {
+		$this->enabled = false;
+
+		$this->expectException( ErrorPageError::class );
+		$this->executeSpecialPage();
 	}
 
 	public function testListLinksDefaultGenericOutlineToItsPage(): void {

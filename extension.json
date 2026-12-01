@@ -308,7 +308,8 @@
 				"ArticleGuidanceWikidataInfoFetcher",
 				"TitleFactory",
 				"MainConfig",
-				"ArticleGuidanceOutlinePageNamer"
+				"ArticleGuidanceOutlinePageNamer",
+				"ArticleGuidanceFeatureState"
 			]
 		}
 	},

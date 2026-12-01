@@ -1,7 +1,8 @@
 {
 	"@metadata": {
 		"authors": [
-			"NgocAnMaster"
+			"NgocAnMaster",
+			"Thingofme"
 		]
 	},
 	"articleguidance-desc": "Cho phép người dùng tạo các bài viết thông qua quy trình công việc được hướng dẫn và hỗ trợ",
@@ -9,6 +10,10 @@
 	"articleguidance-disabled": "[[mw:Special:MyLanguage/Article_guidance|Chỉ dẫn bài viết]] chưa được bật trên wiki này.",
 	"articleguidance-pref-enable-label": "Sử dụng chỉ dẫn bài viết khi tạo các bài viết mới",
 	"articleguidance-pref-enable-help": "Khi được bật, việc tạo một bài viết mới sẽ mở trải nghiệm có hướng dẫn thay vì trình soạn thảo tiêu chuẩn.",
+	"articleguidance-outlines-heading": "Quản lý các phác thảo hiện có",
+	"articleguidance-outlines-suggested-create": "Tạo phác thảo",
+	"articleguidance-outlines-custom-heading": "Tạo phác thảo cho các kiểu khác",
+	"articleguidance-outlinebuilder-placeholder-year": "năm",
 	"articleguidance-specialnewarticle-title": "Bài viết mới",
 	"articleguidance-specialnewarticle-title-placeholder": "Tên bài",
 	"articleguidance-specialnewarticle-loading": "Đang tìm kiếm...",

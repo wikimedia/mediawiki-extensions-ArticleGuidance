@@ -4,8 +4,12 @@
 			"Saraiki"
 		]
 	},
+	"articleguidance-outlines-custom-continue": "جاری رکھو",
 	"articleguidance-outlinebuilder-col-title": "مضمون",
 	"articleguidance-outlinebuilder-col-size": "سائز",
+	"articleguidance-outlinebuilder-col-sections": "حصے",
+	"articleguidance-outlinebuilder-col-references": "حوالے",
+	"articleguidance-outlinebuilder-quality-good": "چنگا",
 	"articleguidance-outlinebuilder-category-label": "ونکی",
 	"articleguidance-outlinebuilder-source-category": "ونکی: $1",
 	"articleguidance-specialnewarticle-title": "نواں مضمون",

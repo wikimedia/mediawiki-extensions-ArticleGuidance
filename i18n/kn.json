@@ -2,6 +2,7 @@
 	"@metadata": {
 		"authors": [
 			"Anzx",
+			"Srf123",
 			"Srt123"
 		]
 	},
@@ -11,11 +12,13 @@
 	"articleguidance-pref-enable-label": "ಹೊಸ ಲೇಖನಗಳನ್ನು ರಚಿಸುವಾಗ ಲೇಖನ ಮಾರ್ಗದರ್ಶನವನ್ನು ಬಳಸಿ.",
 	"articleguidance-pref-enable-help": "ಸಕ್ರಿಯಗೊಳಿಸಿದಾಗ, ಹೊಸ ಲೇಖನವನ್ನು ರಚಿಸುವುದರಿಂದ ಪ್ರಮಾಣಿತ ಸಂಪಾದಕದ ಬದಲಿಗೆ ಮಾರ್ಗದರ್ಶಿ ಅನುಭವ ತೆರೆಯುತ್ತದೆ.",
 	"articleguidance-outlines-custom-continue": "ಮುಂದುವರೆಸಿ",
+	"articleguidance-outlinebuilder-advanced": "ಪರಿಣತ ಇಚ್ಛೆಗಳು",
 	"articleguidance-outlinebuilder-col-title": "ಲೇಖನ",
 	"articleguidance-outlinebuilder-col-size": "ಗಾತ್ರ",
 	"articleguidance-outlinebuilder-col-sections": "ವಿಭಾಗಗಳು",
 	"articleguidance-outlinebuilder-col-references": "ಉಲ್ಲೇಖಗಳು",
 	"articleguidance-outlinebuilder-col-quality": "ಗುಣಮಟ್ಟ",
+	"articleguidance-outlinebuilder-tab-category": "ಒಂದು ವರ್ಗದಿಂದ",
 	"articleguidance-outlinebuilder-category-label": "ವರ್ಗ",
 	"articleguidance-outlinebuilder-source-category": "ವರ್ಗ: $1",
 	"articleguidance-specialnewarticle-title": "ಹೊಸ ಲೇಖನ",

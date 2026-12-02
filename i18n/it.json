@@ -14,6 +14,8 @@
 	"articleguidance-desc": "Consente agli utenti di creare voci attraverso un percorso guidato",
 	"articleguidance-pref-enable-label": "Usa il percorso guidato quando crei una voce",
 	"articleguidance-pref-enable-help": "Quando abilitato, la creazione di una nuova voce apre il percorso guidato invece dell'editor standard.",
+	"articleguidance-outlines-suggested-expand": "Mostra tutto",
+	"articleguidance-outlinebuilder-placeholder-year": "anno",
 	"articleguidance-specialnewarticle-title": "Nuova voce",
 	"articleguidance-specialnewarticle-title-placeholder": "Titolo della voce",
 	"articleguidance-specialnewarticle-loading": "Ricerca...",

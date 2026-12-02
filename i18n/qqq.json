@@ -9,7 +9,7 @@
 		]
 	},
 	"articleguidance-desc": "{{desc|name=ArticleGuidance|url=https://www.mediawiki.org/wiki/Extension:ArticleGuidance}}",
-	"articleguidance-disabled-title": "Title of the error page shown when a user opens Special:NewArticle on a wiki where article guidance is turned off.",
+	"articleguidance-disabled-title": "Title of the error page shown when a user opens an Article Guidance special page, such as Special:NewArticle or Special:Outlines, on a wiki where article guidance is turned off.",
 	"articleguidance-disabled": "Body of the error page shown under {{msg-mw|articleguidance-disabled-title}}.",
 	"articleguidance-pref-enable-label": "Label for the user preference checkbox (in the Editing section of Special:Preferences) that controls whether the Article Guidance guided new-article experience is used.",
 	"articleguidance-pref-enable-help": "Help text shown under the {{msg-mw|articleguidance-pref-enable-label}} preference checkbox.",

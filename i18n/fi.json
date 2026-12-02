@@ -125,6 +125,7 @@
 	"communityconfiguration-articleguidance-title": "Ohjattu artikkelin luonti",
 	"communityconfiguration-articleguidance-description": "Asetukset tämän wikin ohjatulle uusien artikkelien luontityökalulle.",
 	"communityconfiguration-articleguidance-feature-section-label": "Saatavuus",
+	"communityconfiguration-articleguidance-feature-section-description": "Tämä asetus määrittää, onko ohjattu uusien artikkelien luontityökalu käytettävissä lainkaan tässä wikissä.",
 	"communityconfiguration-articleguidance-articleguidanceenabled-control-label": "Ota ohjattu artikkelin luonti käyttöön tässä wikissä",
 	"communityconfiguration-articleguidance-redirect-section-label": "Ohjattu artikkelin luonti",
 	"communityconfiguration-articleguidance-redirect-section-description": "Nämä asetukset määrittävät, ketkä ohjataan ohjattuun uusien artikkelien luontityökaluun tavallisen muokkaimen sijaan.",

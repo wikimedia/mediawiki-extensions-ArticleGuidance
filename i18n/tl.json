@@ -1,0 +1,22 @@
+{
+	"@metadata": {
+		"authors": [
+			"Jojit fb"
+		]
+	},
+	"articleguidance-desc": "Nagbibigay-daan sa mga gumagamit na lumikha ng mga artikulo sa pamamagitan ng isang ginagabayan at tinutulungang proseso.",
+	"articleguidance-disabled-title": "Hindi magagamit ang gabay sa pagsulat ng artikulo",
+	"articleguidance-disabled": "Hindi pinagana sa wiki na ito ang [[mw:Special:MyLanguage/Article_guidance|Gabay sa Pagsulat ng Artikulo]].",
+	"articleguidance-pref-enable-label": "Gamitin ang gabay sa pagsulat ng artikulo kapag lumilikha ng mga bagong artikulo",
+	"articleguidance-pref-enable-help": "Kapag pinagana, bubuksan ang ginagabayang proseso sa halip na karaniwang editor o patnugot kapag lumilikha ng bagong artikulo.",
+	"articleguidance-specialnewarticle-title": "Bagong artikulo",
+	"articleguidance-specialnewarticle-title-placeholder": "Pamagat ng artikulo",
+	"articleguidance-specialnewarticle-loading": "Naghahanap...",
+	"articleguidance-specialnewarticle-checking": "Tinitingnan...",
+	"articleguidance-specialnewarticle-checking-subject": "Naghahanap ng tumutugma na paksa.",
+	"articleguidance-specialnewarticle-checking-subject-delayed": "Tinitingnan pa rin. Baka tumagal ito ng ilang sandali.",
+	"articleguidance-specialnewarticle-no-results": "Walang paksa ang natagpuan para sa \"$1\"",
+	"articleguidance-specialnewarticle-search-error": "Hindi matingnan ang paksang ito.",
+	"articleguidance-specialnewarticle-outlines-error": "Hindi maikarga ang mga uri ng artikulo.",
+	"articleguidance-specialnewarticle-search-retry": "Subukan muli"
+}

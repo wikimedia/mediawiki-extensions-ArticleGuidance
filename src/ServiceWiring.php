@@ -6,6 +6,7 @@ use MediaWiki\Config\Config;
 use MediaWiki\Extension\ArticleGuidance\Services\ArticleGuidanceInstrumentFactory;
 use MediaWiki\Extension\ArticleGuidance\Services\ArticleGuidanceRenderer;
 use MediaWiki\Extension\ArticleGuidance\Services\CommonsThumb;
+use MediaWiki\Extension\ArticleGuidance\Services\EditSessionOutlineLookup;
 use MediaWiki\Extension\ArticleGuidance\Services\FeatureState;
 use MediaWiki\Extension\ArticleGuidance\Services\OutlineDraftStore;
 use MediaWiki\Extension\ArticleGuidance\Services\OutlinePageNamer;
@@ -36,6 +37,15 @@ return [
 			return $services->getService( 'CommunityConfiguration.MediaWikiConfigRouter' );
 		}
 		return $services->getMainConfig();
+	},
+	'ArticleGuidanceEditSessionOutlineLookup' => static function (
+		MediaWikiServices $services
+	): EditSessionOutlineLookup {
+		return new EditSessionOutlineLookup(
+			$services->getService( 'ArticleGuidanceOutlineService' ),
+			$services->getService( 'ArticleGuidanceFeatureState' ),
+			$services->getTitleFormatter()
+		);
 	},
 	'ArticleGuidanceFeatureState' => static function ( MediaWikiServices $services ): FeatureState {
 		return new FeatureState(

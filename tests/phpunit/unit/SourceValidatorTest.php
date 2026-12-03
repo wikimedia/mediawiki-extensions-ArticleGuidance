@@ -4,6 +4,7 @@ declare( strict_types = 1 );
 
 namespace MediaWiki\Extension\ArticleGuidance\Tests\Unit;
 
+use InvalidArgumentException;
 use MediaWiki\Extension\ArticleGuidance\Services\OutlineService;
 use MediaWiki\Extension\ArticleGuidance\Services\ReferenceRiskClient;
 use MediaWiki\Extension\ArticleGuidance\Services\SourceValidator;
@@ -20,6 +21,8 @@ use MediaWikiUnitTestCase;
 class SourceValidatorTest extends MediaWikiUnitTestCase {
 
 	private const JUNIOR_EDITOR_THRESHOLD = 100;
+	private const OUTLINE_TITLE = 'Article guidance/Actor';
+	private const OUTLINE_QID = 'Q33999';
 
 	private const GENERIC_OUTLINE = [
 		'title' => 'Wikipedia:Article guidance/General guidance',
@@ -75,6 +78,7 @@ class SourceValidatorTest extends MediaWikiUnitTestCase {
 
 		$encoder = $this->createMock( UrlAsciiEncoder::class );
 		$encoder->method( 'encode' )->willReturnArgument( 0 );
+		$encoder->method( 'encodeHost' )->willReturnArgument( 0 );
 
 		return new SourceValidator(
 			null,
@@ -139,6 +143,7 @@ class SourceValidatorTest extends MediaWikiUnitTestCase {
 
 		$encoder = $this->createMock( UrlAsciiEncoder::class );
 		$encoder->method( 'encode' )->willReturnArgument( 0 );
+		$encoder->method( 'encodeHost' )->willReturnArgument( 0 );
 
 		$validator = new SourceValidator(
 			null,
@@ -201,6 +206,7 @@ class SourceValidatorTest extends MediaWikiUnitTestCase {
 
 		$encoder = $this->createMock( UrlAsciiEncoder::class );
 		$encoder->method( 'encode' )->willReturnArgument( 0 );
+		$encoder->method( 'encodeHost' )->willReturnArgument( 0 );
 
 		$validator = new SourceValidator(
 			null,
@@ -420,5 +426,203 @@ class SourceValidatorTest extends MediaWikiUnitTestCase {
 
 		$result = $validator->validate( 'https://spam.example/page', null );
 		$this->assertSame( 'spam', $result['classification'] );
+	}
+
+	/**
+	 * VisualEditor checks the spam blacklist before it asks Article Guidance, so classify()
+	 * does not check it again.
+	 */
+	public function testClassifyDoesNotCheckTheSpamBlacklist(): void {
+		if ( !class_exists( SpamBlacklist::class ) ) {
+			$this->markTestSkipped( 'SpamBlacklist is not installed' );
+		}
+		$spamBlacklist = $this->createMock( SpamBlacklist::class );
+		$spamBlacklist->expects( $this->never() )->method( 'filter' );
+		$outlineService = $this->createMock( OutlineService::class );
+		$outlineService->method( 'getOutlineByTitle' )->willReturn( [
+			'title' => self::OUTLINE_TITLE,
+			'recommendedSources' => [ 'urls' => [ 'variety.com' ] ],
+			'discouragedSources' => [ 'urls' => [ 'imdb.com' ] ],
+		] );
+		$validator = new SourceValidator(
+			$spamBlacklist,
+			$this->createMock( UserFactory::class ),
+			$outlineService,
+			new UrlAsciiEncoder(),
+			$this->getEditTracker(),
+			self::JUNIOR_EDITOR_THRESHOLD
+		);
+
+		$this->assertSame( 'discouraged', $validator->classify( 'https://www.imdb.com/x', null, self::OUTLINE_TITLE ) );
+		$this->assertSame( 'recommended', $validator->classify( 'variety.com/x', null, self::OUTLINE_TITLE ),
+			'a URL without a scheme is classified too' );
+		$this->assertSame( 'neutral', $validator->classify( 'https://example.org', null, self::OUTLINE_TITLE ) );
+
+		$this->expectException( InvalidArgumentException::class );
+		$validator->classify( 'not a url', null, self::OUTLINE_TITLE );
+	}
+
+	/**
+	 * A validator whose only outline is the one below. SpamBlacklist is left out: it is
+	 * an optional dependency and every case here is about domain classification.
+	 *
+	 * @param string[] $recommended
+	 * @param string[] $discouraged
+	 */
+	private function newValidator(
+		array $recommended = [],
+		array $discouraged = []
+	): SourceValidator {
+		$outline = [
+			'title' => self::OUTLINE_TITLE,
+			'articleTypes' => [ [ 'id' => self::OUTLINE_QID ] ],
+			'recommendedSources' => [ 'urls' => $recommended ],
+			'discouragedSources' => [ 'urls' => $discouraged ],
+		];
+
+		$outlineService = $this->createMock( OutlineService::class );
+		$outlineService->method( 'getOutlines' )->willReturn( [ $outline ] );
+		$outlineService->method( 'getOutlineByTitle' )
+			->willReturnCallback(
+				static fn ( string $title ) => strtr( trim( $title ), '_', ' ' ) === self::OUTLINE_TITLE
+					? $outline
+					: null
+			);
+		$outlineService->method( 'getOutlineByQId' )
+			->willReturnCallback(
+				static fn ( string $qId ) => $qId === self::OUTLINE_QID ? $outline : null
+			);
+
+		return new SourceValidator(
+			null,
+			$this->createMock( UserFactory::class ),
+			$outlineService,
+			new UrlAsciiEncoder(),
+			$this->getEditTracker(),
+			self::JUNIOR_EDITOR_THRESHOLD
+		);
+	}
+
+	private function classify( string $url, array $discouraged ): string {
+		return $this->newValidator( [], $discouraged )->classify( $url, null, self::OUTLINE_TITLE );
+	}
+
+	/**
+	 * @dataProvider provideDomainMatching
+	 */
+	public function testDomainMatching( string $url, array $discouraged, string $expected ) {
+		$this->assertSame( $expected, $this->classify( $url, $discouraged ) );
+	}
+
+	public static function provideDomainMatching(): array {
+		return [
+			'exact domain match' => [
+				'https://imdb.com/name/nm1', [ 'imdb.com' ], 'discouraged',
+			],
+			'subdomain matches the listed domain' => [
+				'https://www2.imdb.com/name/nm1', [ 'imdb.com' ], 'discouraged',
+			],
+			'deep subdomain matches' => [
+				'https://a.b.imdb.com/x', [ 'imdb.com' ], 'discouraged',
+			],
+			'leading www. is stripped from the URL host' => [
+				'https://www.imdb.com/name/nm1', [ 'imdb.com' ], 'discouraged',
+			],
+			'leading www. is stripped from the list entry' => [
+				'https://imdb.com/name/nm1', [ 'www.imdb.com' ], 'discouraged',
+			],
+			'a domain ending in the listed one is not a match' => [
+				'https://notimdb.com/x', [ 'imdb.com' ], 'neutral',
+			],
+			'a domain merely containing the listed one is not a match' => [
+				'https://imdb.com.evil.test/x', [ 'imdb.com' ], 'neutral',
+			],
+			'unlisted domain is neutral' => [
+				'https://example.org/x', [ 'imdb.com' ], 'neutral',
+			],
+			'uppercase in the URL host' => [
+				'https://IMDb.COM/x', [ 'imdb.com' ], 'discouraged',
+			],
+			'uppercase in the list entry' => [
+				'https://imdb.com/x', [ 'IMDb.com' ], 'discouraged',
+			],
+			'uppercase and www. together in the list entry' => [
+				'https://twitter.com/x', [ 'WWW.Twitter.com' ], 'discouraged',
+			],
+			'whitespace around the list entry' => [
+				'https://imdb.com/x', [ '  imdb.com  ' ], 'discouraged',
+			],
+			'empty list entries are skipped' => [
+				'https://imdb.com/x', [ '', '   ', 'imdb.com' ], 'discouraged',
+			],
+			'unicode host against a unicode list entry' => [
+				'https://bücher.example/x', [ 'bücher.example' ], 'discouraged',
+			],
+			'unicode host against a punycode list entry' => [
+				'https://bücher.example/x', [ 'xn--bcher-kva.example' ], 'discouraged',
+			],
+			'punycode host against a unicode list entry' => [
+				'https://xn--bcher-kva.example/x', [ 'bücher.example' ], 'discouraged',
+			],
+			'subdomain of a unicode entry' => [
+				'https://shop.bücher.example/x', [ 'bücher.example' ], 'discouraged',
+			],
+		];
+	}
+
+	public function testRecommendedBeatsDiscouraged() {
+		$this->assertSame( 'recommended', $this->newValidator( [ 'imdb.com' ], [ 'imdb.com' ] )
+			->classify( 'https://imdb.com/x', null, self::OUTLINE_TITLE ) );
+	}
+
+	public function testNoOutlineIsNeutral() {
+		$result = $this->newValidator( [], [ 'imdb.com' ] )->validate( 'https://imdb.com/x' );
+		$this->assertSame( 'neutral', $result['classification'] );
+	}
+
+	public function testUnknownOutlineIsNeutral() {
+		$this->assertSame( 'neutral', $this->newValidator( [], [ 'imdb.com' ] )
+			->classify( 'https://imdb.com/x', null, 'Article guidance/Nope' ) );
+	}
+
+	public function testOutlineIsIdentifiedByQId() {
+		$result = $this->newValidator( [], [ 'imdb.com' ] )
+			->validate( 'https://imdb.com/x', self::OUTLINE_QID );
+		$this->assertSame( 'discouraged', $result['classification'] );
+	}
+
+	public function testOutlineTitleAcceptsUnderscores() {
+		$this->assertSame( 'discouraged', $this->newValidator( [], [ 'imdb.com' ] )
+			->classify( 'https://imdb.com/x', null, 'Article_guidance/Actor' ) );
+	}
+
+	public function testReturnedDomainStaysInUnicodeForDisplay() {
+		// The UI shows this string back to the editor, so it must not become punycode.
+		$result = $this->newValidator( [], [ 'xn--bcher-kva.example' ] )
+			->validate( 'https://www.bücher.example/x', self::OUTLINE_QID );
+		$this->assertSame( 'bücher.example', $result['domain'] );
+		$this->assertSame( 'discouraged', $result['classification'] );
+	}
+
+	public function testSchemeIsOptional() {
+		$result = $this->newValidator( [], [ 'imdb.com' ] )
+			->validate( 'imdb.com/name/nm1', self::OUTLINE_QID );
+		$this->assertSame( 'imdb.com', $result['domain'] );
+		$this->assertSame( 'discouraged', $result['classification'] );
+	}
+
+	public function testTitleIsDerivedFromTheLastPathSegment() {
+		$result = $this->newValidator()->validate( 'https://example.org/posts/my-article-slug' );
+		$this->assertSame( 'My article slug', $result['title'] );
+	}
+
+	public function testTitleIsNullWithoutAPath() {
+		$result = $this->newValidator()->validate( 'https://example.org' );
+		$this->assertNull( $result['title'] );
+	}
+
+	public function testInvalidUrlThrows() {
+		$this->expectException( InvalidArgumentException::class );
+		$this->newValidator()->validate( 'not a url' );
 	}
 }

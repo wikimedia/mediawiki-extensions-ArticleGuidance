@@ -218,6 +218,29 @@ class OutlineServiceTest extends MediaWikiIntegrationTestCase {
 		$this->assertNull( $service->getOutlineByQId( 'Q999999' ) );
 	}
 
+	public function testGetOutlineByTitleFindsWikiAndDefaultOutlines(): void {
+		$service = $this->getService(
+			[ $this->makeMember( 1, 'Wikipedia:Company outline' ) ],
+			[ 1 => $this->makeBlob( [ 'Q4830453' ] ) ]
+		);
+
+		$this->assertSame(
+			'Wikipedia:Company outline',
+			$service->getOutlineByTitle( 'Wikipedia:Company outline' )['title']
+		);
+		$this->assertSame(
+			'Wikipedia:Company outline',
+			$service->getOutlineByTitle( 'Wikipedia:Company_outline' )['title'],
+			'a title taken from a URL works'
+		);
+		// Unlike getOutlineByQId(), the generic outline is found too
+		$this->assertTrue(
+			$service->getOutlineByTitle( OutlineService::DEFAULT_GENERIC_OUTLINE_TITLE )['default']
+		);
+		$this->assertNull( $service->getOutlineByTitle( 'Wikipedia:No such outline' ) );
+		$this->assertNull( $service->getOutlineByTitle( '' ) );
+	}
+
 	public function testServesGenericOutlineWithNoArticleTypes(): void {
 		// A generic outline has no Wikidata item (T435605), so its blob has
 		// neither articleTypes nor the description and image that come with it

@@ -207,21 +207,27 @@ class RedLinkRedirectHandler implements BeforeInitializeHook {
 	 * @inheritDoc
 	 */
 	public function onBeforeInitialize( $title, $unused, $output, $user, $request, $mediaWikiEntryPoint ) {
-		if ( $title === null || $user->isAnon() ) {
+		if ( $title === null ) {
 			return;
 		}
 
 		// A wiki without Article Guidance keeps the default behaviour on each of the
-		// paths below. This hook runs on each request, so the two tests above come
-		// first: they cost nothing, and most requests stop there.
+		// paths below. This hook runs on each request, so the cheap tests come first:
+		// most requests stop here, or at the test for logged-out users below.
 		if ( !$this->featureState->isEnabled() ) {
 			return;
 		}
 
-		// Case 1: user arrived at the editor from Article Guidance
-		if ( $request->getCheck( 'articleguidance' )
-			&& ( $request->getVal( 'action' ) === 'edit' || $request->getVal( 'veaction' ) === 'edit' )
-		) {
+		// Case 1: user arrived at the editor from Article Guidance. On mobile, the editor
+		// opens from a view URL: MobileFrontend replaces action=edit with #/editor/all,
+		// keeping the preload, so a reload arrives without action=edit. After publish, the
+		// view of the article keeps that URL too, so only a page that does not exist yet
+		// counts: the published article must not get the outline again.
+		if ( $request->getCheck( 'articleguidance' ) && (
+			$request->getVal( 'action' ) === 'edit' ||
+			$request->getVal( 'veaction' ) === 'edit' ||
+			( $request->getVal( 'preload' ) !== null && !$title->exists() )
+		) ) {
 			// Load the VisualEditor tweaks module when entering VE from Article Guidance.
 			$output->addModules( 'ext.articleguidance.ve' );
 
@@ -235,6 +241,8 @@ class RedLinkRedirectHandler implements BeforeInitializeHook {
 			// matched or the user chose when the generic outline was used. They are reported
 			// when it is saved.
 			// The page ID identifies the outline even after the page is moved.
+			// The outline also selects the source guidance in the editor. VisualEditor
+			// removes preload from the URL, so the session is the only record of it.
 			$item = $request->getVal( 'articleguidanceitem' );
 			$matchedQid = $request->getVal( 'articleguidancematchedqid' );
 			$suggestedQid = $request->getVal( 'articleguidancesuggestedqid' );
@@ -264,7 +272,17 @@ class RedLinkRedirectHandler implements BeforeInitializeHook {
 			$editing[ $titleText ] = $value;
 			$editing = array_slice( $editing, -EditTagHandler::MAX_TRACKED, null, true );
 			$session->set( EditTagHandler::SESSION_EDITING, $editing );
+			// The session of a logged-out user is not kept unless it is persisted. Without
+			// it, the editor and the publish do not know the edit came from Article Guidance.
+			if ( !$session->isPersistent() ) {
+				$session->persist();
+			}
 			$this->sendEditingStartedEvent( $title );
+			return;
+		}
+
+		// Logged-out users only get the editor from Article Guidance, not the redirects
+		if ( $user->isAnon() ) {
 			return;
 		}
 

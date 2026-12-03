@@ -263,6 +263,15 @@
 			]
 		}
 	},
+	"APIModules": {
+		"articleguidancesourcetips": {
+			"class": "MediaWiki\\Extension\\ArticleGuidance\\Api\\ApiSourceTips",
+			"services": [
+				"TitleFactory",
+				"ArticleGuidanceEditSessionOutlineLookup"
+			]
+		}
+	},
 	"RestRoutes": [
 		{
 			"path": "/articleguidance/v1/outline-draft/{types}",
@@ -374,6 +383,13 @@
 				"ArticleGuidanceWikidataUrls"
 			]
 		},
+		"EditCheckReferenceUrl": {
+			"class": "MediaWiki\\Extension\\ArticleGuidance\\Hooks\\EditCheckReferenceUrlHandler",
+			"services": [
+				"ArticleGuidanceSourceValidator",
+				"ArticleGuidanceEditSessionOutlineLookup"
+			]
+		},
 		"PublishFollowUp": {
 			"class": "MediaWiki\\Extension\\ArticleGuidance\\Hooks\\PublishFollowUpHandler",
 			"services": [
@@ -396,7 +412,8 @@
 		],
 		"BeforePageDisplay": "PublishFollowUp",
 		"OutputPageParserOutput": "DuplicateOutlineNotice",
-		"GetPreferences": "Preferences"
+		"GetPreferences": "Preferences",
+		"VisualEditorEditCheckReferenceUrl": "EditCheckReferenceUrl"
 	},
 	"DefaultUserOptions": {
 		"articleguidance-enable": 1
@@ -856,10 +873,27 @@
 			"localBasePath": "resources/ext.articleguidance.ve",
 			"remoteExtPath": "ArticleGuidance/resources/ext.articleguidance.ve",
 			"packageFiles": [
-				"init.js"
+				"init.js",
+				"citationUrlField.js",
+				"citationUrlCheck.js",
+				"SourceGuidanceWidget.js",
+				"SourceGuidanceDialog.js"
+			],
+			"styles": [
+				"styles.less"
+			],
+			"messages": [
+				"articleguidance-editcheck-blocked-generic",
+				"articleguidance-editcheck-not-accepted-short",
+				"articleguidance-editcheck-not-accepted-short-generic",
+				"articleguidance-editcheck-rarely-accepted-short"
 			],
 			"dependencies": [
-				"mediawiki.util"
+				"mediawiki.api",
+				"mediawiki.util",
+				"oojs-ui-core",
+				"oojs-ui-windows",
+				"oojs-ui.styles.icons-interactions"
 			]
 		}
 	},

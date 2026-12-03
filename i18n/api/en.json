@@ -2,5 +2,7 @@
 	"@metadata": {
 		"authors": []
 	},
+	"apihelp-articleguidancesourcetips-summary": "Get the source tips of the outline for a page that is being edited from Article Guidance.",
+	"apihelp-articleguidancesourcetips-param-page": "Page being edited.",
 	"apihelp-edit-param-articleguidance": "Record that this edit was made through <kbd>[[Special:NewArticle|Article guidance]]</kbd>, so it can be tagged accordingly."
 }

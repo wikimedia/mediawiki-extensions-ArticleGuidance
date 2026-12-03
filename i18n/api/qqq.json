@@ -2,5 +2,7 @@
 	"@metadata": {
 		"authors": []
 	},
+	"apihelp-articleguidancesourcetips-summary": "{{doc-apihelp-summary|articleguidancesourcetips}}",
+	"apihelp-articleguidancesourcetips-param-page": "{{doc-apihelp-param|articleguidancesourcetips|page}}",
 	"apihelp-edit-param-articleguidance": "{{doc-apihelp-param|edit|articleguidance}}"
 }

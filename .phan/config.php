@@ -8,6 +8,7 @@ $cfg['directory_list'] = array_merge(
 		'../../extensions/CommunityConfiguration',
 		'../../extensions/SpamBlacklist',
 		'../../extensions/TestKitchen',
+		'../../extensions/VisualEditor',
 	]
 );
 
@@ -17,6 +18,7 @@ $cfg['exclude_analysis_directory_list'] = array_merge(
 		'../../extensions/CommunityConfiguration',
 		'../../extensions/SpamBlacklist',
 		'../../extensions/TestKitchen',
+		'../../extensions/VisualEditor',
 	]
 );
 

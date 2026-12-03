@@ -53,20 +53,11 @@ class SourceValidator {
 		?string $outlineQId = null,
 		?UserIdentity $user = null
 	): array {
-		if ( str_starts_with( $url, '//' ) ) {
-			// Protocol-relative, as citation templates allow
-			$url = 'https:' . $url;
-		} elseif ( !str_contains( $url, '://' ) ) {
-			$url = 'https://' . $url;
-		}
-		if ( !filter_var( $this->urlAsciiEncoder->encode( $url ), FILTER_VALIDATE_URL ) ) {
-			throw new InvalidArgumentException( 'Invalid URL' );
-		}
-
-		// A fully qualified host ends in a dot ("example.com."), which browsers
-		// resolve to the same site, so it must match the same list entries
-		$host = rtrim( parse_url( $url, PHP_URL_HOST ) ?? '', '.' );
-		$domain = strtolower( preg_replace( '/^www\./i', '', $host ) );
+		$url = $this->toFullUrl( $url );
+		// The Unicode form is what gets returned and shown to the user; matching happens
+		// against the punycode form as well, so an IDN domain is found whichever way the
+		// outline happens to spell it.
+		$domain = $this->normaliseHost( parse_url( $url, PHP_URL_HOST ) ?? '' );
 
 		if ( $this->spamBlacklist !== null ) {
 			$matches = $this->spamBlacklist->filter(
@@ -81,16 +72,62 @@ class SourceValidator {
 			}
 		}
 
-		$classification = $this->classifyDomain( $domain, $outlineQId );
+		return [
+			'domain' => $domain,
+			'classification' => $this->classifyHost( $domain, $outlineQId, null, $user ),
+			'title' => $this->titleFromPath( $url ),
+		];
+	}
+
+	/**
+	 * Classify a URL as validate() does, but without the check against the spam
+	 * blacklist. For a caller that has already done that check.
+	 *
+	 * The outline is identified by its page title, not by an article-type Q-ID: the title
+	 * identifies an outline uniquely, while several outlines can claim the same article
+	 * type. A title that identifies no outline gives no outline classification.
+	 *
+	 * @param string $url
+	 * @param UserIdentity|null $user The user who adds the source
+	 * @param string $outlineTitle Page title of the selected outline
+	 * @return string 'recommended', 'discouraged', 'risky', 'rarely-accepted', or 'neutral'
+	 * @throws InvalidArgumentException if the URL is not valid
+	 */
+	public function classify( string $url, ?UserIdentity $user, string $outlineTitle ): string {
+		$host = parse_url( $this->toFullUrl( $url ), PHP_URL_HOST ) ?? '';
+		return $this->classifyHost( $this->normaliseHost( $host ), null, $outlineTitle, $user );
+	}
+
+	/**
+	 * @param string $url A URL, or a URL without a scheme, as people type it
+	 * @return string The URL with a scheme
+	 * @throws InvalidArgumentException if the URL is not valid
+	 */
+	private function toFullUrl( string $url ): string {
+		if ( str_starts_with( $url, '//' ) ) {
+			// Protocol-relative, as citation templates allow
+			$url = 'https:' . $url;
+		} elseif ( !str_contains( $url, '://' ) ) {
+			$url = 'https://' . $url;
+		}
+		if ( !filter_var( $this->urlAsciiEncoder->encode( $url ), FILTER_VALIDATE_URL ) ) {
+			throw new InvalidArgumentException( 'Invalid URL' );
+		}
+		return $url;
+	}
+
+	private function classifyHost(
+		string $domain,
+		?string $outlineQId,
+		?string $outlineTitle,
+		?UserIdentity $user
+	): string {
+		$classification = $this->classifyDomain( $domain, $outlineQId, $outlineTitle );
 		// The outline source lists take precedence over the reference-risk model.
 		if ( $classification === 'neutral' ) {
 			$classification = $this->classifyByReferenceRisk( $domain, $user );
 		}
-		return [
-			'domain' => $domain,
-			'classification' => $classification,
-			'title' => $this->titleFromPath( $url ),
-		];
+		return $classification;
 	}
 
 	/**
@@ -147,6 +184,18 @@ class SourceValidator {
 	}
 
 	/**
+	 * Reduce a hostname to the form used for comparison: trimmed, lowercased, and with
+	 * any leading "www." removed. Applied to both sides of every comparison, because
+	 * outline <source> entries are stored exactly as an editor typed them.
+	 *
+	 * A fully qualified host ends in a dot ("example.com."), which browsers resolve to
+	 * the same site, so the trailing dot is removed too.
+	 */
+	private function normaliseHost( string $host ): string {
+		return preg_replace( '/^www\./', '', rtrim( strtolower( trim( $host ) ), '.' ) );
+	}
+
+	/**
 	 * Derive a human-readable title from the last path segment of a URL.
 	 * e.g. "/posts/my-article-slug" → "My article slug"
 	 *
@@ -167,17 +216,29 @@ class SourceValidator {
 	 * @param string|null $outlineQId Q ID of the selected outline,
 	 *   OutlineService::GENERIC_ARTICLE_TYPE for the generic outline, or null
 	 *   when the session has no outline
+	 * @param string|null $outlineTitle Page title of the selected outline
 	 * @return string 'recommended', 'discouraged', or 'neutral'
 	 */
-	private function classifyDomain( string $domain, ?string $outlineQId ): string {
-		if ( $outlineQId === null ) {
+	private function classifyDomain(
+		string $domain,
+		?string $outlineQId,
+		?string $outlineTitle
+	): string {
+		// A supplied title is authoritative: if it resolves to nothing, treat the outline
+		// as unknown rather than falling back to the Q-ID. Falling back would classify
+		// against whichever outline happens to claim that article type, which can wrongly
+		// block a legitimate source — worse than letting an unclassified one through.
+		if ( $outlineTitle !== null ) {
+			$outline = $this->outlineService->getOutlineByTitle( $outlineTitle );
+		} elseif ( $outlineQId !== null ) {
+			// The generic outline has no Q ID, so it is addressed by sentinel. Its
+			// source lists apply to every subject that no other outline matches.
+			$outline = $outlineQId === OutlineService::GENERIC_ARTICLE_TYPE
+				? $this->outlineService->getGenericOutline()
+				: $this->outlineService->getOutlineByQId( $outlineQId );
+		} else {
 			return 'neutral';
 		}
-		// The generic outline has no Q ID, so it is addressed by sentinel. Its
-		// source lists apply to every subject that no other outline matches.
-		$outline = $outlineQId === OutlineService::GENERIC_ARTICLE_TYPE
-			? $this->outlineService->getGenericOutline()
-			: $this->outlineService->getOutlineByQId( $outlineQId );
 		if ( $outline === null ) {
 			return 'neutral';
 		}
@@ -193,14 +254,31 @@ class SourceValidator {
 	}
 
 	/**
+	 * Whether a domain is in a list, matching the domain itself or any subdomain of it.
+	 *
+	 * Both sides are normalised on every comparison rather than at extraction time,
+	 * because outline <source> entries already sit in page_props exactly as they were
+	 * authored — normalising here fixes existing wikis without a reparse.
+	 *
 	 * @param string $domain
 	 * @param string[] $allowedDomains
-	 * @return bool
 	 */
 	private function domainMatches( string $domain, array $allowedDomains ): bool {
+		$asciiDomain = $this->urlAsciiEncoder->encodeHost( $domain );
 		foreach ( $allowedDomains as $allowed ) {
-			if ( $domain === $allowed || str_ends_with( $domain, '.' . $allowed ) ) {
-				return true;
+			$allowed = $this->normaliseHost( $allowed );
+			if ( $allowed === '' ) {
+				continue;
+			}
+			$candidates = [ [ $domain, $allowed ] ];
+			$asciiAllowed = $this->urlAsciiEncoder->encodeHost( $allowed );
+			if ( $asciiDomain !== $domain || $asciiAllowed !== $allowed ) {
+				$candidates[] = [ $asciiDomain, $asciiAllowed ];
+			}
+			foreach ( $candidates as [ $host, $entry ] ) {
+				if ( $host === $entry || str_ends_with( $host, '.' . $entry ) ) {
+					return true;
+				}
 			}
 		}
 		return false;

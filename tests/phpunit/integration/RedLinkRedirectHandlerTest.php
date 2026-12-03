@@ -107,6 +107,25 @@ class RedLinkRedirectHandlerTest extends MediaWikiIntegrationTestCase {
 		return $request;
 	}
 
+	/**
+	 * Run the handler for an arrival from Article Guidance and return the outline it
+	 * recorded for the edit.
+	 */
+	private function arriveWithOutline(
+		string $titleText,
+		string $outline,
+		array $params = [ 'action' => 'edit' ]
+	): ?string {
+		$title = $this->getServiceContainer()->getTitleFactory()->makeTitle( NS_MAIN, $titleText );
+		$request = new FauxRequest( [ 'articleguidance' => '1', 'preload' => $outline ] + $params );
+		$this->getHandler()->onBeforeInitialize(
+			$title, null, $this->createMock( OutputPage::class ), $this->makeUser(), $request, null
+		);
+		$editing = $request->getSession()->get( EditTagHandler::SESSION_EDITING );
+		$this->assertArrayHasKey( $titleText, $editing, 'the edit is tracked' );
+		return $editing[ $titleText ]['outline'];
+	}
+
 	private function makeUser(): User {
 		$user = $this->createMock( User::class );
 		$user->method( 'isAnon' )->willReturn( false );
@@ -391,5 +410,78 @@ class RedLinkRedirectHandlerTest extends MediaWikiIntegrationTestCase {
 		);
 
 		$this->assertNull( $result, 'Handler should not track the edit as an Article Guidance edit.' );
+	}
+
+	public function testOutlineIsStoredWhenMobileReopensTheEditor(): void {
+		// MobileFrontend turns action=edit into #/editor/all on a view URL, keeping
+		// preload, so reloading the editor reaches the server without action=edit
+		$this->assertSame(
+			'Wikipedia:ArticleGuidance/Actor',
+			$this->arriveWithOutline( 'MobileReload', 'Wikipedia:ArticleGuidance/Actor', [] )
+		);
+	}
+
+	public function testPublishedArticleViewDoesNotTrackTheOutlineAgain(): void {
+		// On mobile, the view of the published article keeps the URL of the editor
+		$title = $this->getExistingTestPage( 'MobilePublished' )->getTitle();
+		$request = new FauxRequest( [
+			'articleguidance' => '1',
+			'preload' => 'Wikipedia:ArticleGuidance/Actor',
+		] );
+		$output = $this->createMock( OutputPage::class );
+		$output->expects( $this->never() )->method( 'addModules' );
+
+		$this->getHandler()->onBeforeInitialize( $title, null, $output, $this->makeUser(), $request, null );
+
+		$this->assertArrayNotHasKey(
+			'MobilePublished',
+			$request->getSession()->get( EditTagHandler::SESSION_EDITING ) ?? []
+		);
+	}
+
+	public function testLoggedOutEditIsTrackedInAPersistedSession(): void {
+		$title = $this->getServiceContainer()->getTitleFactory()->makeTitle( NS_MAIN, 'LoggedOutEdit' );
+		$request = new FauxRequest( [
+			'articleguidance' => '1',
+			'action' => 'edit',
+			'preload' => 'Wikipedia:ArticleGuidance/Actor',
+		] );
+		$this->assertFalse( $request->getSession()->isPersistent(), 'precondition' );
+
+		$this->getHandler()->onBeforeInitialize(
+			$title, null, $this->createMock( OutputPage::class ),
+			$this->getServiceContainer()->getUserFactory()->newAnonymous(), $request, null
+		);
+
+		$editing = $request->getSession()->get( EditTagHandler::SESSION_EDITING );
+		$this->assertSame( 'Wikipedia:ArticleGuidance/Actor', $editing['LoggedOutEdit']['outline'] );
+		// Otherwise the editor and the publish get a new, empty session
+		$this->assertTrue( $request->getSession()->isPersistent() );
+	}
+
+	public function testLoggedOutRedLinkDoesNotRedirect(): void {
+		$title = $this->getServiceContainer()->getTitleFactory()
+			->makeTitle( NS_MAIN, 'ArticleGuidanceLoggedOutRedLink' );
+
+		$output = $this->createMock( OutputPage::class );
+		$output->expects( $this->never() )->method( 'redirect' );
+
+		$result = $this->getHandler( true )->onBeforeInitialize(
+			$title, null, $output,
+			$this->getServiceContainer()->getUserFactory()->newAnonymous(), $this->makeRedLinkRequest(), null
+		);
+
+		$this->assertNull( $result, 'Handler should fall through to the normal editor flow.' );
+	}
+
+	public function testUnusableOutlineTitleIsNotStored(): void {
+		$this->assertNull( $this->arriveWithOutline( 'BadOutlineTitle', '[[not a title]]' ) );
+	}
+
+	public function testOutlineTitleIsStoredInCanonicalForm(): void {
+		$this->assertSame(
+			'Wikipedia:ArticleGuidance/Armed Conflict',
+			$this->arriveWithOutline( 'UnderscoredOutlineTitle', 'Wikipedia:ArticleGuidance/Armed_Conflict' )
+		);
 	}
 }

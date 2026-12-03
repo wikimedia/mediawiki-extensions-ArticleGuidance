@@ -106,6 +106,27 @@ class OutlineService {
 	}
 
 	/**
+	 * Get a single outline by its page title, or null if not found.
+	 *
+	 * Unlike getOutlineByQId(), this finds generic outlines too, including the
+	 * default one. The editing session records the chosen outline by title.
+	 *
+	 * Underscores are accepted, so a title taken straight from a URL works.
+	 */
+	public function getOutlineByTitle( string $title ): ?array {
+		$title = strtr( trim( $title ), '_', ' ' );
+		if ( $title === '' ) {
+			return null;
+		}
+		foreach ( $this->getOutlines() as $outline ) {
+			if ( $outline['title'] === $title ) {
+				return $outline;
+			}
+		}
+		return null;
+	}
+
+	/**
 	 * Get the generic guidance outline.
 	 *
 	 * The generic outline has no Q ID, so getOutlineByQId() cannot find it.

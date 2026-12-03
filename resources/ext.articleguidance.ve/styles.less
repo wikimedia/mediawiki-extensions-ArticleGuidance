@@ -1,0 +1,57 @@
+@import 'mediawiki.skin.variables.less';
+
+.ext-articleguidance-sourceGuidance > p {
+	margin: @spacing-25 0 0;
+	color: @color-base;
+}
+
+.ext-articleguidance-citationUrlResult {
+	margin-top: @spacing-25;
+
+	.oo-ui-labelElement-label {
+		font-weight: @font-weight-normal;
+	}
+}
+
+// The tips: a popup on desktop, a full-screen dialog on mobile
+.ext-articleguidance-sourceGuidance-popup,
+.ext-articleguidance-sourceGuidanceDialog-content {
+	li {
+		margin-bottom: 0;
+	}
+}
+
+.ext-articleguidance-sourceGuidance-popup .oo-ui-popupWidget-head > .oo-ui-labelElement-label {
+	font-weight: @font-weight-bold;
+}
+
+// Title on the left and close on the right, like the design system's dialogs. The
+// window underneath keeps its header in view, above the frame.
+.ext-articleguidance-sourceGuidanceDialog {
+	> .oo-ui-window-frame {
+		margin-top: 0;
+		border-top: @border-width-base @border-style-base @border-color-subtle;
+		/* stylelint-disable declaration-no-important */
+		top: var( --ext-articleguidance-sourceGuidanceDialog-offset, 0 ) !important;
+		height: calc( 100% - var( --ext-articleguidance-sourceGuidanceDialog-offset, 0px ) ) !important;
+		/* stylelint-enable declaration-no-important */
+	}
+
+	.oo-ui-processDialog-location {
+		text-align: left;
+	}
+
+	&-content.oo-ui-panelLayout-padded {
+		padding-top: @spacing-50;
+	}
+
+	// The line is at the top of the frame instead, under the window underneath
+	.oo-ui-processDialog-content > .oo-ui-window-head {
+		outline: 0;
+	}
+
+	.oo-ui-processDialog-actions-safe {
+		left: auto;
+		right: 0;
+	}
+}

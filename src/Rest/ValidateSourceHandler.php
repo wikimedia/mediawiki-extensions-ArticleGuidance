@@ -54,7 +54,10 @@ class ValidateSourceHandler extends Handler {
 		$outlineQId = $this->getValidatedParams()['outlineQId'];
 
 		try {
-			$result = $this->sourceValidator->validate( $url, $outlineQId );
+			// The reference-risk rules are stricter for junior editors
+			$result = $this->sourceValidator->validate(
+				$url, $outlineQId, $this->getAuthority()->getUser()
+			);
 		} catch ( InvalidArgumentException ) {
 			return $this->getResponseFactory()->createHttpError( 400, [
 				'message' => 'Invalid URL'

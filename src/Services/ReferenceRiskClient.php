@@ -16,6 +16,8 @@ use Wikimedia\ObjectCache\WANObjectCache;
  */
 class ReferenceRiskClient {
 
+	private const UNKNOWN = [ 'isRisky' => false, 'survivalRatio' => null ];
+
 	public function __construct(
 		private readonly HttpRequestFactory $httpRequestFactory,
 		private readonly WANObjectCache $cache,
@@ -28,15 +30,20 @@ class ReferenceRiskClient {
 	}
 
 	/**
-	 * Whether the model marks a domain as risky on this wiki: the perennial
-	 * sources list deprecates or blocks it.
+	 * What the model knows about a domain on this wiki.
+	 *
+	 * - isRisky: the perennial sources list deprecates or blocks the domain.
+	 * - survivalRatio: the share of references to the domain that stay in articles,
+	 *   from 0 to 1. Null when the model has no data for the domain.
 	 *
 	 * @param string $domain
-	 * @return bool False when the model has no data for the domain or is not available
+	 * @return array{isRisky: bool, survivalRatio: float|null} Nothing is known when the
+	 *   model is not available
 	 */
-	public function isRisky( string $domain ): bool {
-		$result = $this->cache->getWithSetCallback(
-			$this->cache->makeKey( 'articleguidance', 'referencerisk', $this->languageCode, $domain ),
+	public function getDomainRisk( string $domain ): array {
+		return $this->cache->getWithSetCallback(
+			// v2: the survival ratio was added
+			$this->cache->makeKey( 'articleguidance', 'referencerisk', 'v2', $this->languageCode, $domain ),
 			WANObjectCache::TTL_DAY,
 			function ( $oldValue, &$ttl ) use ( $domain ) {
 				$result = $this->fetchDomain( $domain );
@@ -44,12 +51,11 @@ class ReferenceRiskClient {
 					// Keep the failure for a short time, so that an outage or an unsupported
 					// wiki does not send a request and wait for each source.
 					$ttl = WANObjectCache::TTL_MINUTE * 5;
-					return [ 'isRisky' => false ];
+					return self::UNKNOWN;
 				}
 				return $result;
 			}
 		);
-		return $result['isRisky'];
 	}
 
 	/**
@@ -86,6 +92,13 @@ class ReferenceRiskClient {
 
 		// The metadata is null when the model has no data for the domain.
 		$metadata = $data['domain_metadata'];
-		return [ 'isRisky' => is_array( $metadata ) && ( $metadata['is_risky'] ?? false ) === true ];
+		if ( !is_array( $metadata ) ) {
+			return self::UNKNOWN;
+		}
+		$survivalRatio = $metadata['survival_ratio'] ?? null;
+		return [
+			'isRisky' => ( $metadata['is_risky'] ?? false ) === true,
+			'survivalRatio' => is_int( $survivalRatio ) || is_float( $survivalRatio ) ? (float)$survivalRatio : null,
+		];
 	}
 }

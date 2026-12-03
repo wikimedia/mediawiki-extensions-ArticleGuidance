@@ -100,6 +100,14 @@
 									{{ source.title }}
 								</p>
 							</template>
+							<cdx-message
+								v-if="source.classification === 'rarely-accepted'"
+								type="warning"
+								:inline="true"
+								class="ext-articleguidance-source-warning"
+							>
+								{{ rarelyAcceptedMessage }}
+							</cdx-message>
 						</div>
 						<cdx-button
 							weight="quiet"
@@ -250,9 +258,10 @@ module.exports = defineComponent( {
 		// Inline validation error (invalid URL or duplicate)
 		const validationError = ref( null );
 		// Whether the last source was refused: the outline discourages it, the wiki
-		// blocks it, or the reference-risk model marks its website as risky
+		// blocks it, or the reference-risk model refuses its website
 		const refused = ref( false );
-		// Tips accordion open state: collapsed until a source is not accepted
+		// Tips accordion open state: collapsed until a source is not accepted, or
+		// added with a warning
 		const tipsOpen = ref( false );
 
 		const errorMessage = computed( () => {
@@ -278,6 +287,13 @@ module.exports = defineComponent( {
 		watch( currentUrl, () => {
 			refused.value = false;
 		} );
+
+		// The reference-risk model rates the website low, but not so low that the source
+		// is refused. It is added, with a warning that points to the tips.
+		const rarelyAcceptedMessage = computed( () => isGenericOutlineSelected.value ?
+			mw.message( 'articleguidance-sources-rarely-accepted-generic' ).text() :
+			mw.message( 'articleguidance-sources-rarely-accepted', selectedOutline.value.label ).text()
+		);
 
 		/**
 		 * @param {Object} source An added source
@@ -372,6 +388,10 @@ module.exports = defineComponent( {
 						itemType,
 						identifiers
 					} );
+					// Show the tips with the warning, as for a refused source
+					if ( result.classification === 'rarely-accepted' ) {
+						tipsOpen.value = true;
+					}
 				}
 			} catch ( e ) {
 				validationError.value = mw.message( 'articleguidance-sources-check-failed' ).text();
@@ -463,6 +483,7 @@ module.exports = defineComponent( {
 			continueLabel,
 			helperText,
 			errorMessage,
+			rarelyAcceptedMessage,
 			getSourceIcon,
 			verifiedSources,
 			handleVerifyUrl,
@@ -602,6 +623,17 @@ module.exports = defineComponent( {
 
 	.ext-articleguidance-source-title {
 		color: @color-subtle;
+	}
+
+	.ext-articleguidance-source-warning {
+		margin-top: 8px;
+		padding-top: 8px;
+		border-top: @border-width-base @border-style-base @border-color-subtle;
+
+		// Codex keeps the text of an inline warning in the base color
+		.cdx-message__content {
+			color: @color-warning;
+		}
 	}
 
 	.ext-articleguidance-source-remove {

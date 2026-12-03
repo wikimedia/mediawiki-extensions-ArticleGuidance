@@ -100,6 +100,8 @@ return [
 			$services->getUserFactory(),
 			$services->getService( 'ArticleGuidanceOutlineService' ),
 			new UrlAsciiEncoder(),
+			$services->getUserEditTracker(),
+			$services->getMainConfig()->get( 'ArticleGuidanceJuniorEditorThreshold' ),
 			$services->getMainConfig()->get( 'ArticleGuidanceReferenceRiskEnabled' )
 				? $services->getService( 'ArticleGuidanceReferenceRiskClient' )
 				: null,

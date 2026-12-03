@@ -6,18 +6,29 @@ namespace MediaWiki\Extension\ArticleGuidance\Services;
 
 use InvalidArgumentException;
 use MediaWiki\Extension\SpamBlacklist\SpamBlacklist;
+use MediaWiki\User\UserEditTracker;
 use MediaWiki\User\UserFactory;
+use MediaWiki\User\UserIdentity;
 
 /**
  * Service for validating article sources.
  */
 class SourceValidator {
 
+	/**
+	 * Below this survival ratio, a source is refused for junior editors, and others are
+	 * warned. Below WARN_BELOW, all editors are warned (T440961).
+	 */
+	private const BLOCK_JUNIOR_BELOW = 0.16;
+	private const WARN_BELOW = 0.5;
+
 	public function __construct(
 		private readonly ?SpamBlacklist $spamBlacklist,
 		private readonly UserFactory $userFactory,
 		private readonly OutlineService $outlineService,
 		private readonly UrlAsciiEncoder $urlAsciiEncoder,
+		private readonly UserEditTracker $userEditTracker,
+		private readonly int $juniorEditorThreshold,
 		private readonly ?ReferenceRiskClient $referenceRiskClient = null,
 	) {
 	}
@@ -25,12 +36,23 @@ class SourceValidator {
 	/**
 	 * Validate a URL and return a result array with domain, classification, and title.
 	 *
+	 * The classification is 'spam', 'recommended', 'discouraged', 'risky' (refused, as
+	 * the reference-risk model rates the website low), 'rarely-accepted' (added with a
+	 * warning, for the same reason), or 'neutral'. The model can refuse a source for a
+	 * junior editor and only warn others, so the result depends on the user. Without a
+	 * user, the rules for junior editors apply.
+	 *
 	 * @param string $url
 	 * @param string|null $outlineQId Q-ID of the selected outline, for domain classification
+	 * @param UserIdentity|null $user The user who adds the source
 	 * @return array{domain: string, classification: string, title: string|null}
 	 * @throws InvalidArgumentException if the URL is not valid
 	 */
-	public function validate( string $url, ?string $outlineQId = null ): array {
+	public function validate(
+		string $url,
+		?string $outlineQId = null,
+		?UserIdentity $user = null
+	): array {
 		if ( str_starts_with( $url, '//' ) ) {
 			// Protocol-relative, as citation templates allow
 			$url = 'https:' . $url;
@@ -61,8 +83,8 @@ class SourceValidator {
 
 		$classification = $this->classifyDomain( $domain, $outlineQId );
 		// The outline source lists take precedence over the reference-risk model.
-		if ( $classification === 'neutral' && $this->isRiskyDomain( $domain ) ) {
-			$classification = 'risky';
+		if ( $classification === 'neutral' ) {
+			$classification = $this->classifyByReferenceRisk( $domain, $user );
 		}
 		return [
 			'domain' => $domain,
@@ -72,25 +94,56 @@ class SourceValidator {
 	}
 
 	/**
-	 * Ask the reference-risk model about the domain and each parent domain.
-	 * The perennial sources list names parent domains, so a subdomain such
-	 * as "m.example.com" must match an entry for "example.com".
+	 * Classify a domain that the outline does not list, from what the reference-risk
+	 * model knows about it.
 	 *
-	 * @param string $domain
-	 * @return bool
+	 * The model is asked about the domain and each parent domain. The perennial sources
+	 * list names parent domains, so a subdomain such as "m.example.com" must match an
+	 * entry for "example.com".
+	 *
+	 * Only the survival ratio of the domain itself counts. The ratio of a parent domain
+	 * can be different: "books.google.com" is higher than "google.com". And a parent
+	 * domain can be a public suffix such as "co.uk", which is not a website.
+	 *
+	 * @return string 'risky', 'rarely-accepted', or 'neutral'
 	 */
-	private function isRiskyDomain( string $domain ): bool {
+	private function classifyByReferenceRisk( string $domain, ?UserIdentity $user ): string {
 		if ( $this->referenceRiskClient === null ) {
-			return false;
+			return 'neutral';
 		}
+		$survivalRatio = null;
 		$labels = explode( '.', $domain );
 		while ( count( $labels ) > 1 ) {
-			if ( $this->referenceRiskClient->isRisky( implode( '.', $labels ) ) ) {
-				return true;
+			$name = implode( '.', $labels );
+			$risk = $this->referenceRiskClient->getDomainRisk( $name );
+			if ( $risk['isRisky'] ) {
+				return 'risky';
+			}
+			if ( $name === $domain ) {
+				$survivalRatio = $risk['survivalRatio'];
 			}
 			array_shift( $labels );
 		}
-		return false;
+
+		// The model has no data for most websites. They are added with no warning.
+		if ( $survivalRatio === null || $survivalRatio >= self::WARN_BELOW ) {
+			return 'neutral';
+		}
+		if ( $survivalRatio < self::BLOCK_JUNIOR_BELOW && $this->isJuniorEditor( $user ) ) {
+			return 'risky';
+		}
+		return 'rarely-accepted';
+	}
+
+	/**
+	 * Whether the user is a junior editor: logged out, or with fewer edits than
+	 * ArticleGuidanceJuniorEditorThreshold.
+	 */
+	private function isJuniorEditor( ?UserIdentity $user ): bool {
+		if ( $user === null || !$user->isRegistered() ) {
+			return true;
+		}
+		return ( $this->userEditTracker->getUserEditCount( $user ) ?? 0 ) < $this->juniorEditorThreshold;
 	}
 
 	/**

@@ -18,6 +18,8 @@ use Wikimedia\ObjectCache\WANObjectCache;
  */
 class ReferenceRiskClientTest extends MediaWikiUnitTestCase {
 
+	private const UNKNOWN = [ 'isRisky' => false, 'survivalRatio' => null ];
+
 	/**
 	 * @param bool $ok Whether the request succeeds
 	 * @param string|null $content Response body
@@ -84,7 +86,10 @@ class ReferenceRiskClientTest extends MediaWikiUnitTestCase {
 			],
 		] ), $postData );
 
-		$this->assertSame( $isRisky, $client->isRisky( 'lemonde.fr' ) );
+		$this->assertSame(
+			[ 'isRisky' => $isRisky, 'survivalRatio' => 0.92 ],
+			$client->getDomainRisk( 'lemonde.fr' )
+		);
 		$this->assertSame( [ 'domain' => 'lemonde.fr', 'lang' => 'fr' ], $postData );
 	}
 
@@ -94,19 +99,19 @@ class ReferenceRiskClientTest extends MediaWikiUnitTestCase {
 			'domain_metadata' => null,
 		] ) );
 
-		$this->assertFalse( $client->isRisky( 'unknown.example' ) );
+		$this->assertSame( self::UNKNOWN, $client->getDomainRisk( 'unknown.example' ) );
 	}
 
 	public function testRequestFailure(): void {
 		$client = $this->getClient( false, null );
 
-		$this->assertFalse( $client->isRisky( 'lemonde.fr' ) );
+		$this->assertSame( self::UNKNOWN, $client->getDomainRisk( 'lemonde.fr' ) );
 	}
 
 	public function testUnexpectedResponse(): void {
 		$client = $this->getClient( true, '{"error":"oops"}' );
 
-		$this->assertFalse( $client->isRisky( 'lemonde.fr' ) );
+		$this->assertSame( self::UNKNOWN, $client->getDomainRisk( 'lemonde.fr' ) );
 	}
 
 	public function testMissingRiskFlag(): void {
@@ -115,7 +120,31 @@ class ReferenceRiskClientTest extends MediaWikiUnitTestCase {
 			'domain_metadata' => [ 'survival_ratio' => 0.92 ],
 		] ) );
 
-		$this->assertFalse( $client->isRisky( 'lemonde.fr' ) );
+		$this->assertSame(
+			[ 'isRisky' => false, 'survivalRatio' => 0.92 ],
+			$client->getDomainRisk( 'lemonde.fr' )
+		);
+	}
+
+	public static function provideSurvivalRatios(): array {
+		return [
+			'fraction' => [ 0.08, 0.08 ],
+			'whole number' => [ 1, 1.0 ],
+			'missing' => [ null, null ],
+			'not a number' => [ '0.08', null ],
+		];
+	}
+
+	/**
+	 * @dataProvider provideSurvivalRatios
+	 */
+	public function testSurvivalRatio( mixed $value, ?float $expected ): void {
+		$client = $this->getClient( true, json_encode( [
+			'domain' => 'transfermarkt.com',
+			'domain_metadata' => [ 'survival_ratio' => $value, 'is_risky' => false ],
+		] ) );
+
+		$this->assertSame( $expected, $client->getDomainRisk( 'transfermarkt.com' )['survivalRatio'] );
 	}
 
 	public function testRequestFailureIsCachedBriefly(): void {
@@ -129,8 +158,8 @@ class ReferenceRiskClientTest extends MediaWikiUnitTestCase {
 			new WANObjectCache( [ 'cache' => new HashBagOStuff() ] )
 		);
 
-		$client->isRisky( 'lemonde.fr' );
-		$client->isRisky( 'lemonde.fr' );
+		$client->getDomainRisk( 'lemonde.fr' );
+		$client->getDomainRisk( 'lemonde.fr' );
 		$this->assertSame( 1, $requestCount );
 	}
 }

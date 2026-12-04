@@ -10,7 +10,7 @@
 	},
 	"articleguidance-desc": "{{desc|name=ArticleGuidance|url=https://www.mediawiki.org/wiki/Extension:ArticleGuidance}}",
 	"articleguidance-specialnewarticle-title": "Title of the Special:NewArticle page. Also used as the header title across all steps of the new article flow.",
-	"articleguidance-specialnewarticle-title-placeholder": "Placeholder text for the Wikidata search input field",
+	"articleguidance-specialnewarticle-title-placeholder": "Placeholder text for the article title input field in the title conflict and title update steps",
 	"articleguidance-specialnewarticle-loading": "Loading state message displayed while searching Wikidata",
 	"articleguidance-specialnewarticle-checking": "Progress indicator message displayed while checking search results against available outlines",
 	"articleguidance-specialnewarticle-no-results": "Message shown when no Wikidata entities match the search query. Parameters: $1 is the search query text",

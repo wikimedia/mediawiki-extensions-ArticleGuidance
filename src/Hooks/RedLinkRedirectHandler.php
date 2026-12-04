@@ -31,6 +31,7 @@ class RedLinkRedirectHandler implements BeforeInitializeHook {
 		private readonly UserOptionsLookup $userOptionsLookup,
 		private readonly IConnectionProvider $connectionProvider,
 		private readonly FeatureState $featureState,
+		private readonly OutlineService $outlineService,
 	) {
 	}
 
@@ -243,9 +244,12 @@ class RedLinkRedirectHandler implements BeforeInitializeHook {
 			$isDefaultOutline = $outline !== null && $outline->equals(
 				$this->titleFactory->newFromTextThrow( OutlineService::DEFAULT_GENERIC_OUTLINE_TITLE )
 			);
+			// The title of a generic outline tells nothing about the article, so all generic
+			// outlines are reported as '*'. The page ID tells a wiki's own one from the default.
+			$isGenericOutline = $outline !== null && $this->outlineService->isGenericOutline( $outline );
 			$value = [
 				'item' => ( $item !== null && WikidataProperties::isItemId( $item ) ) ? $item : null,
-				'outline' => $isDefaultOutline ? OutlineService::GENERIC_ARTICLE_TYPE : $outline?->getPrefixedText(),
+				'outline' => $isGenericOutline ? OutlineService::GENERIC_ARTICLE_TYPE : $outline?->getPrefixedText(),
 				'outlineId' => $isDefaultOutline ? null : ( $outline?->getArticleID() ?: null ),
 				'matchedQid' => ( $matchedQid !== null && WikidataProperties::isItemId( $matchedQid ) )
 					? $matchedQid : null,

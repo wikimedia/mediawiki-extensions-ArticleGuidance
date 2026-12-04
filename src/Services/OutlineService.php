@@ -119,6 +119,27 @@ class OutlineService {
 	}
 
 	/**
+	 * Check whether a title is a generic outline: the default one, or a page with a
+	 * generic outline. A page that lost the generic outline to an older one still counts.
+	 *
+	 * @param Title $outline
+	 * @return bool
+	 */
+	public function isGenericOutline( Title $outline ): bool {
+		if ( $outline->equals( $this->titleFactory->newFromTextThrow( self::DEFAULT_GENERIC_OUTLINE_TITLE ) ) ) {
+			return true;
+		}
+		$pageId = $outline->getArticleID();
+		if ( !$pageId ) {
+			return false;
+		}
+		// One page prop: fetchData() would load every outline
+		$blob = $this->pageProps->getProperties( $outline, 'articleguidance-data' )[$pageId] ?? null;
+		$pageData = is_string( $blob ) ? json_decode( $blob, true ) : null;
+		return is_array( $pageData ) && (bool)( $pageData['generic'] ?? false );
+	}
+
+	/**
 	 * Find the other outlines that claim the same Wikidata items as a page.
 	 *
 	 * The page is a candidate with its own page ID and Q-IDs, so the result is

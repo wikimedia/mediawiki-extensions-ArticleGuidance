@@ -46,10 +46,10 @@ analysis across wizard steps. Each session shares a `funnel_entry_token` stored 
 
 ## `article_saved` context
 
-`outline.title` is the outline that was preloaded in the editor. It is `*` for the default
-outline, on every wiki. A wiki's own generic outline has its page title. `outline.id` is the
-page ID of the outline. It does not change when the outline page is moved. It is null for the
-default outline. `outline.matched_qid` is the outline type
+`outline.title` is the outline that was preloaded in the editor. It is `*` for a generic
+outline, on every wiki. `outline.id` is the page ID of the outline. It does not change when the
+outline page is moved. It is null for the default outline, and set for a wiki's own generic
+outline. `outline.matched_qid` is the outline type
 that the selected Wikidata item matched. It has the same meaning as in
 [the other events](#how-an-outline-is-reported): it is null when no match chose the outline.
 `qids` is not reported.
@@ -68,7 +68,8 @@ params (`change_tag.ct_params`) as JSON:
 `{"outline":"<outline title>","outline_id":<page ID>,"matched_qid":"<QID>","suggested_qid":"<QID>"}`,
 with the same meaning as `title`, `id`, `matched_qid` and `suggested_qid` in `article_saved`.
 Group the stats of an outline by `outline_id`, so that they continue after the page is moved.
-The default outline has `"outline":"*"` and no `outline_id`. Tags applied before `outline_id`
+A generic outline has `"outline":"*"`: the default outline has no `outline_id`, a wiki's own
+generic outline has its `outline_id`. Tags applied before `outline_id`
 was added have only `outline`, with the page title of the default outline in the content
 language of the wiki.
 A key is left out when its value is not known. Redirects created through the

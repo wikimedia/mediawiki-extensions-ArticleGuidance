@@ -323,7 +323,8 @@
 				"ArticleGuidanceInstrumentFactory",
 				"UserOptionsLookup",
 				"ConnectionProvider",
-				"ArticleGuidanceFeatureState"
+				"ArticleGuidanceFeatureState",
+				"ArticleGuidanceOutlineService"
 			]
 		},
 		"Preferences": {

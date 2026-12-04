@@ -241,6 +241,38 @@ class OutlineServiceTest extends MediaWikiIntegrationTestCase {
 		$this->assertSame( '<p>Write a lead.</p>', $outlines[0]['instructions'] );
 	}
 
+	public static function provideIsGenericOutline(): iterable {
+		yield 'a page with a generic outline' => [
+			5, json_encode( [ 'articleTypes' => [], 'generic' => true ] ), true,
+		];
+		yield 'a page with a regular outline' => [
+			5, json_encode( [ 'articleTypes' => [ [ 'id' => 'Q5' ] ] ] ), false,
+		];
+		yield 'a page with no outline data' => [ 5, null, false ];
+		yield 'a page with data that is not JSON' => [ 5, 'not JSON', false ];
+		yield 'a page that does not exist' => [ 0, null, false ];
+	}
+
+	/**
+	 * @dataProvider provideIsGenericOutline
+	 */
+	public function testIsGenericOutline( int $pageId, ?string $blob, bool $expected ): void {
+		$service = $this->getService( [], $blob !== null ? [ $pageId => $blob ] : [] );
+
+		$this->assertSame(
+			$expected,
+			$service->isGenericOutline( $this->makeMember( $pageId, 'Wikipedia:Some outline' ) )
+		);
+	}
+
+	public function testDefaultOutlineIsGenericWithoutAPage(): void {
+		$service = $this->getService( [], [] );
+		$title = $this->getServiceContainer()->getTitleFactory()
+			->newFromTextThrow( OutlineService::DEFAULT_GENERIC_OUTLINE_TITLE );
+
+		$this->assertTrue( $service->isGenericOutline( $title ) );
+	}
+
 	public function testGenericOutlineIsDistinctFromRegularOnes(): void {
 		$service = $this->getService(
 			[

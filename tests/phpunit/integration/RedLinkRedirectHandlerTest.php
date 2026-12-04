@@ -9,6 +9,7 @@ use MediaWiki\Extension\ArticleGuidance\Hooks\EditTagHandler;
 use MediaWiki\Extension\ArticleGuidance\Hooks\RedLinkRedirectHandler;
 use MediaWiki\Extension\ArticleGuidance\Services\ArticleGuidanceInstrumentFactory;
 use MediaWiki\Extension\ArticleGuidance\Services\FeatureState;
+use MediaWiki\Extension\ArticleGuidance\Services\OutlineService;
 use MediaWiki\Extension\ArticleGuidance\Services\TitleExtractor;
 use MediaWiki\Extension\TestKitchen\Sdk\InstrumentInterface;
 use MediaWiki\Output\OutputPage;
@@ -29,7 +30,8 @@ class RedLinkRedirectHandlerTest extends MediaWikiIntegrationTestCase {
 		bool $redirectEnabled = true,
 		bool $enabled = true,
 		?string $refererTitle = null,
-		?InstrumentInterface $instrument = null
+		?InstrumentInterface $instrument = null,
+		?OutlineService $outlineService = null
 	): RedLinkRedirectHandler {
 		// Empty referer/category lists => every referer is in scope; junior gate off.
 		$config = new HashConfig( [
@@ -68,6 +70,7 @@ class RedLinkRedirectHandlerTest extends MediaWikiIntegrationTestCase {
 			$userOptionsLookup,
 			$this->getServiceContainer()->getConnectionProvider(),
 			$featureState,
+			$outlineService ?? $this->getServiceContainer()->getService( 'ArticleGuidanceOutlineService' ),
 		);
 	}
 
@@ -317,6 +320,38 @@ class RedLinkRedirectHandlerTest extends MediaWikiIntegrationTestCase {
 				'item' => 'Q90',
 				'outline' => '*',
 				'outlineId' => null,
+				'matchedQid' => null,
+				'suggestedQid' => 'Q515',
+			] ],
+			$request->getSession()->get( EditTagHandler::SESSION_EDITING )
+		);
+	}
+
+	public function testArticleGuidanceEditTracksWikiGenericOutline(): void {
+		$outlineId = $this->getExistingTestPage( 'Wikipedia:General outline' )->getId();
+		$outlineService = $this->createMock( OutlineService::class );
+		$outlineService->method( 'isGenericOutline' )->willReturnCallback(
+			static fn ( Title $outline ): bool => $outline->getArticleID() === $outlineId
+		);
+		$title = $this->getServiceContainer()->getTitleFactory()
+			->makeTitle( NS_MAIN, 'ArticleGuidanceTrackedEdit' );
+		$request = new FauxRequest( [
+			'veaction' => 'edit',
+			'articleguidance' => '1',
+			'articleguidanceitem' => 'Q90',
+			'articleguidancesuggestedqid' => 'Q515',
+			'preload' => 'Wikipedia:General outline',
+		] );
+
+		$this->getHandler( true, true, null, null, $outlineService )->onBeforeInitialize(
+			$title, null, $this->createMock( OutputPage::class ), $this->makeUser(), $request, null
+		);
+
+		$this->assertSame(
+			[ 'ArticleGuidanceTrackedEdit' => [
+				'item' => 'Q90',
+				'outline' => '*',
+				'outlineId' => $outlineId,
 				'matchedQid' => null,
 				'suggestedQid' => 'Q515',
 			] ],

@@ -12,10 +12,8 @@
 	"articleguidance-specialnewarticle-title-placeholder": "Judul artikel",
 	"articleguidance-specialnewarticle-loading": "Menggagai...",
 	"articleguidance-specialnewarticle-checking": "Mencari...",
-	"articleguidance-specialnewarticle-checking-subject": "Mencari subjek nang cocok.",
 	"articleguidance-specialnewarticle-checking-subject-delayed": "Masih jua memeriksa. Minta waktu setumat.",
 	"articleguidance-specialnewarticle-matching-outline": "Menyiapkan panduan gasan \"$1\".",
-	"articleguidance-specialnewarticle-no-results": "Kadada subjek nang ditamui gasan \"$1\"",
 	"articleguidance-specialnewarticle-search-error": "Kada kawa malihat subjek ini.",
 	"articleguidance-specialnewarticle-outlines-error": "Kada kawa membuka jenis artikel.",
 	"articleguidance-specialnewarticle-search-retry": "Cubai pulang"

@@ -18,7 +18,6 @@
 	"articleguidance-outlines-heading": "管理现有大纲",
 	"articleguidance-outlines-suggested-heading": "创建新大纲",
 	"articleguidance-outlines-suggested-subtext": "条目指引会建议适合建立大纲的一组常见条目类型。建议的类型中有$1个{{PLURAL:$1|已存在}}大纲（共$2个）。请从下方选择一个类型来起草大纲。",
-	"articleguidance-outlines-suggested-create": "创建大纲",
 	"articleguidance-outlines-suggested-expand": "显示全部",
 	"articleguidance-outlines-custom-heading": "为其他类型创建大纲",
 	"articleguidance-outlines-custom-subtext": "为上面未建议的条目类型起草大纲。请在维基数据中搜索一个或多个类型。大纲页面会依据第一个类型命名。",

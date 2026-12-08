@@ -16,7 +16,6 @@
 	"articleguidance-outlines-heading": "Zarządzaj istniejącymi konspektami",
 	"articleguidance-outlines-suggested-heading": "Utwórz nowe konspekty",
 	"articleguidance-outlines-suggested-subtext": "Pomoc redaktorska sugeruje zestaw popularnych rodzajów artykułów, dla których warto utworzyć konspekt. $1&nbsp;z&nbsp;$2&nbsp;sugerowanych rodzajów {{PLURAL:$1|ma|mają|ma}} już konspekt. Wybierz rodzaj poniżej, aby&nbsp;przygotować jego szkic.",
-	"articleguidance-outlines-suggested-create": "Utwórz konspekt",
 	"articleguidance-outlines-suggested-expand": "Pokaż wszystkie",
 	"articleguidance-outlines-custom-heading": "Utwórz konspekty dla innych rodzajów artykułów",
 	"articleguidance-outlines-custom-subtext": "Utwórz szkic konspektu dla rodzajów artykułów, które nie&nbsp;zostały zasugerowane powyżej. Wyszukaj w&nbsp;Wikidanych jeden lub więcej rodzajów. Nazwa strony konspektu pochodzi od&nbsp;pierwszego wybranego rodzaju.",

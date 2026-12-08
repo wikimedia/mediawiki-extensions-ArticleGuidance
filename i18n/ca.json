@@ -18,7 +18,6 @@
 	"articleguidance-outlines-heading": "Gestiona els esquemes existents",
 	"articleguidance-outlines-suggested-heading": "Creeu esquemes nous",
 	"articleguidance-outlines-suggested-subtext": "La funció «Orientacions per redactar articles» suggereix un conjunt de tipus d’articles habituals per als quals convé disposar d’un esquema. $1 dels $2 tipus suggerits {{PLURAL:$1|has|have}} un esquema. Seleccioneu un tipus de la llista següent per redactar-ne un.",
-	"articleguidance-outlines-suggested-create": "Creeu un esquema",
 	"articleguidance-outlines-suggested-expand": "Mostra-ho tot",
 	"articleguidance-outlines-custom-heading": "Creeu esquemes per a altres tipus d’articles",
 	"articleguidance-outlines-custom-subtext": "Elaboreu un esquema per als tipus d'articles que no s'han suggerit anteriorment. Cerqueu a Wikidata per un o més tipus. La pàgina de l'esquema s'anomena després del primer tipus.",

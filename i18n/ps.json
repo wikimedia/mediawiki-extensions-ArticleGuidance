@@ -1,6 +1,7 @@
 {
 	"@metadata": {
 		"authors": [
+			"باران",
 			"شاه زمان پټان"
 		]
 	},
@@ -15,7 +16,7 @@
 	"articleguidance-specialnewarticle-checking": "🔍 سم‌‌کتنه...",
 	"articleguidance-specialnewarticle-checking-subject-delayed": "لاهم گوري. دا ښايي يو څه وخت ونيسي.",
 	"articleguidance-specialnewarticle-matching-outline": "\"$1\" لپاره لارښود چمتو کول.",
-	"articleguidance-specialnewarticle-search-error": "دا سکالو نشي کتلی.",
+	"articleguidance-specialnewarticle-search-error": "موږ د لټون د تېروتنې له امله سکالو ونه پېژندله.",
 	"articleguidance-specialnewarticle-outlines-error": "د ليکنې ډولونه نشي بارولی.",
 	"articleguidance-specialnewarticle-search-retry": "بیا هڅه وکړئ",
 	"articleguidance-specialnewarticle-invalid-title": "مخ سرليکونه $1 نشي رانغاړلی. دا لوښې لرې کړئ او بيا هڅه وکړئ.",
@@ -26,14 +27,14 @@
 	"articleguidance-specialnewarticle-skip-guidance-link": "د ټولنې له لارښوونې پرته يې سم کړئ.",
 	"articleguidance-specialnewarticle-skip-guidance-info-label": "د ليکنې لارښوونو په اړه نور مالومات ترلاسه کول",
 	"articleguidance-specialnewarticle-language-fallback-notice": "ځينې پايلې په بله ژبه ښودل شوې دي",
-	"articleguidance-sources-title": "سرچينې ورگډې کړئ",
-	"articleguidance-sources-subtitle": "سرچينې له لوستونکو سره مرسته کوي چې د رښتينوليو سم‌کتنه وکړي او وښيي چې ولې دا سکالو مهمه ده.",
+	"articleguidance-sources-title": "راځئ چې د باوري سرچينو ورگډولو سره يې پيل کړو",
+	"articleguidance-sources-subtitle": "سرچينې له لوستونکو سره مرسته کوي چې د رښتينوليو سم‌کتنه وکړي او وښيي چې ولې دا سکالو مهمه ده. د يو کتاب يا ليکنې څخه تړونی، آی‌اېس‌بي‌اېن يا ډي‌او‌آی کوډ ورگډ کړئ.",
 	"articleguidance-sources-add-source": "سرچينه ورگډه کړه",
 	"articleguidance-sources-duplicate": "دا سرچينه لادمخه ورگډه شوې ده",
 	"articleguidance-sources-continue": "دوام ورکول",
-	"articleguidance-sources-helper": "تاسو کولی شئ د ليکلو پرمهال سرچينې ورگډې کړئ.",
-	"articleguidance-sources-helper-required": "دې ويکي کې $1 ليکنې سرچينو ته اړتيا لري.",
-	"articleguidance-sources-helper-required-generic": "دې ويکي کې نوې ليکنې سرچينو ته اړتيا لري.",
+	"articleguidance-sources-helper": "تاسو کولی شئ د ليکلو پرمهال نورې سرچينې ورگډې کړئ.",
+	"articleguidance-sources-helper-required": "دې ويکي کې $1 ليکنې لږ تر لږه $2 {{PLURAL:$2|سرچينې|سرچينو}} ته اړتيا لري.",
+	"articleguidance-sources-helper-required-generic": "دې ويکي کې نوې ليکنې لږ تر لږه $1 {{PLURAL:$2|سرچينې|سرچينو}} ته اړتيا لري.",
 	"articleguidance-sources-helper-progress": "$1 څخه {{PLURAL:$2|$2 سرچينه ورگډه شوه|$2 سرچينې ورگډې شوې}}",
 	"articleguidance-sources-tips-title": "$1 ليکنو لپاره لارښوونې",
 	"articleguidance-sources-tips-title-generic": "د سرچينو د غوره‌کولو لارښوونې",

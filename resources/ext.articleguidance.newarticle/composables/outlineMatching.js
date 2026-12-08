@@ -1,5 +1,7 @@
 'use strict';
 
+const { getMatchTier } = require( 'ext.articleguidance.common' );
+
 const PROP_INSTANCE_OF = 'P31';
 
 /**
@@ -111,10 +113,11 @@ function applyHierarchyMatches( matches, itemHierarchyMatches ) {
  * Select the most specific outline match per item.
  *
  * Specificity is determined in two steps:
- * 1. Prefer non-default matchVia strategies (e.g. P106 occupation) over default
- *    P31/P279 matches. This prevents a deeply-nested type like Q5 (human) from
- *    outranking a shallower occupation type like Q10833314 (tennis player).
- * 2. Within the surviving strategy group, keep only the highest-depth matches.
+ * 1. Keep the matches of the highest matchVia tier (see getMatchTier()). This
+ *    prevents a deeply-nested type like Q5 (human) from outranking a shallower
+ *    occupation type like Q10833314 (tennis player), and lets an outline for a
+ *    WikiProject (P5008) win over an occupation outline.
+ * 2. Within the surviving tier, keep only the highest-depth matches.
  *
  * @param {Object} matches Map of { itemQId: string[] }
  * @param {Array} outlines Outline objects with an articleTypes array of
@@ -133,11 +136,14 @@ function selectBestMatches( matches, outlines ) {
 
 	const result = {};
 	Object.entries( matches ).forEach( ( [ itemQId, outlineQIds ] ) => {
-		// Step 1: prefer non-default matchVia
-		const hasNonDefault = outlineQIds.some( ( qid ) => matchViaByType[ qid ] !== null );
-		const strategyFiltered = hasNonDefault ?
-			outlineQIds.filter( ( qid ) => matchViaByType[ qid ] !== null ) :
-			outlineQIds;
+		// Step 1: keep the highest matchVia tier
+		const maxTier = outlineQIds.reduce(
+			( max, qid ) => Math.max( max, getMatchTier( matchViaByType[ qid ] ) ),
+			0
+		);
+		const strategyFiltered = outlineQIds.filter(
+			( qid ) => getMatchTier( matchViaByType[ qid ] ) === maxTier
+		);
 
 		// Step 2: keep only the highest-depth matches within the surviving group
 		const maxDepth = strategyFiltered.reduce(

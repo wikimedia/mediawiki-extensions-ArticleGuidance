@@ -72,8 +72,16 @@
 					"superclass": "Q16521",
 					"matchVia": "P171",
 					"exclude": "Q5"
+				},
+				{
+					"superclass": "Q16695773",
+					"matchVia": "P5008"
 				}
 			]
+		},
+		"ArticleGuidanceMatchViaPrecedence": {
+			"value": [ "P5008" ],
+			"description": "Match-via properties whose matches win over all other matches, highest first. Matches through any other match-via property come next, then matches through the default P31/P279 path. Inside one of these levels, the match with the deepest article type wins."
 		},
 		"ArticleGuidanceOutlineBuilderSourceApi": {
 			"value": "",
@@ -414,10 +422,12 @@
 				"index.js",
 				"outlines.js",
 				"wikidata.js",
+				"matchTier.js",
 				{
 					"name": "config.json",
 					"config": [
-						"ArticleGuidanceWikidataUrls"
+						"ArticleGuidanceWikidataUrls",
+						"ArticleGuidanceMatchViaPrecedence"
 					]
 				}
 			],

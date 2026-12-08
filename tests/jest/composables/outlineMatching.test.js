@@ -1,5 +1,12 @@
 'use strict';
 
+// config.json is a virtual ResourceLoader module (not on disk), so provide it here.
+jest.mock(
+	'../../../resources/ext.articleguidance.common/config.json',
+	() => ( { ArticleGuidanceMatchViaPrecedence: [ 'P5008' ] } ),
+	{ virtual: true }
+);
+
 const {
 	groupOutlinesByMatchVia,
 	collectDirectMatches,
@@ -153,6 +160,21 @@ describe( 'selectBestMatches', () => {
 		const result = selectBestMatches( matches, outlines );
 
 		expect( result.Q123 ).toEqual( [ 'Q10833314' ] );
+	} );
+
+	it( 'prefers a precedence matchVia over a deeper P106 match (T444490)', () => {
+		// A woman executed for witchcraft who is also a writer: the
+		// Wikiproject Witches outline (P5008, depth 1) wins over writer (P106, depth 6).
+		const outlines = [
+			{ articleTypes: [ { id: 'Q5', matchVia: null, hierarchyDepth: 50 } ] },
+			{ articleTypes: [ { id: 'Q36180', matchVia: 'P106', hierarchyDepth: 6 } ] },
+			{ articleTypes: [ { id: 'Q97293037', matchVia: 'P5008', hierarchyDepth: 1 } ] }
+		];
+		const matches = { Q123: [ 'Q5', 'Q36180', 'Q97293037' ] };
+
+		const result = selectBestMatches( matches, outlines );
+
+		expect( result.Q123 ).toEqual( [ 'Q97293037' ] );
 	} );
 
 	it( 'falls back to depth ranking within the default group', () => {

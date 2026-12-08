@@ -23,6 +23,9 @@ class WikidataProperties {
 	/** P279 – subclass of */
 	public const PROP_SUBCLASS_OF = 'P279';
 
+	/** P5008 – on focus list of Wikimedia project */
+	public const PROP_FOCUS_LIST = 'P5008';
+
 	/** Properties that hold an image of an item, in order of preference */
 	public const IMAGE_PROPERTIES = [
 		// image
@@ -41,6 +44,7 @@ class WikidataProperties {
 		self::PROP_OCCUPATION => 'occupation',
 		self::PROP_PARENT_TAXON => 'parent taxon',
 		self::PROP_SUBCLASS_OF => 'subclass of',
+		self::PROP_FOCUS_LIST => 'on focus list of Wikimedia project',
 	];
 
 	/**

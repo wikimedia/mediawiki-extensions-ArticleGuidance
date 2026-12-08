@@ -1,5 +1,11 @@
 'use strict';
 
+// config.json is a virtual ResourceLoader module (not on disk), so provide it here.
+jest.mock(
+	'../../../resources/ext.articleguidance.common/config.json',
+	() => ( { ArticleGuidanceMatchViaPrecedence: [ 'P5008' ] } ),
+	{ virtual: true }
+);
 jest.mock(
 	'../../../resources/ext.articleguidance.newarticle/api/Wikidata.js',
 	() => ( { fetchEntityClaims: jest.fn() } )

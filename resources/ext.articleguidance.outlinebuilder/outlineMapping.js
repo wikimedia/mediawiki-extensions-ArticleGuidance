@@ -1,5 +1,7 @@
 'use strict';
 
+const { getMatchTier } = require( 'ext.articleguidance.common' );
+
 const PROP_INSTANCE_OF = 'P31';
 
 /**
@@ -47,11 +49,11 @@ function groupByMatchVia( outlines ) {
  *
  * Derived (inverted) from selectBestMatches() in
  * ext.articleguidance.newarticle/composables/outlineMatching.js, which ranks an
- * item's candidate outlines in two tiers:
- *   1. prefer a non-default matchVia over the default P31/P279 strategy;
+ * item's candidate outlines in two steps:
+ *   1. keep the highest matchVia tier (see getMatchTier());
  *   2. within the surviving tier, keep only the greatest hierarchy depth.
  * Reversing that, another outline out-ranks the target type when:
- *   - the target uses the default strategy and the other does not (any depth), or
+ *   - the other is in a higher tier (any depth), or
  *   - both are in the same tier and the other is strictly deeper.
  * An item matching any such outline is defined more specifically elsewhere and is
  * dropped from this type's list.
@@ -63,19 +65,14 @@ function groupByMatchVia( outlines ) {
  * @return {Array} Outlines that would out-rank the target type
  */
 function selectCompetitors( outlines, typeQId, typeDepth, typeMatchVia ) {
-	const targetIsDefault = !typeMatchVia;
+	const targetTier = getMatchTier( typeMatchVia );
 	return outlines.filter( ( outline ) => {
 		if ( !outline.articleType || outline.articleType === typeQId ) {
 			return false;
 		}
-		const outlineIsDefault = !outline.matchVia;
-		const outlineDepth = outline.hierarchyDepth || 0;
-		if ( targetIsDefault ) {
-			// A non-default strategy wins outright; a default outline wins only if deeper.
-			return !outlineIsDefault || outlineDepth > typeDepth;
-		}
-		// Target is non-default: only a strictly deeper non-default outline out-ranks it.
-		return !outlineIsDefault && outlineDepth > typeDepth;
+		const outlineTier = getMatchTier( outline.matchVia );
+		return outlineTier > targetTier ||
+			( outlineTier === targetTier && ( outline.hierarchyDepth || 0 ) > typeDepth );
 	} );
 }
 

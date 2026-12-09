@@ -109,25 +109,6 @@
 				}}
 			</div>
 		</div>
-
-		<!-- Exit path: no matching type -->
-		<div
-			v-if="!loading && outlinesList.length > 0"
-			class="ext-articleguidance-outlines-no-match"
-		>
-			<span class="ext-articleguidance-outlines-no-match-prefix">
-				{{ $i18n( 'articleguidance-specialnewarticle-no-matching-type' ).text() }}
-			</span>
-			<a
-				class="ext-articleguidance-outlines-no-match-link"
-				:href="missingTypeFeedbackUrl"
-				target="_blank"
-				rel="noopener noreferrer"
-			>
-				{{ $i18n( 'articleguidance-specialnewarticle-missing-type-feedback' ).text() }}
-				<cdx-icon :icon="cdxIconLinkExternal"></cdx-icon>
-			</a>
-		</div>
 	</div>
 </template>
 
@@ -135,13 +116,10 @@
 const { computed, defineComponent, nextTick, onMounted, ref } = require( 'vue' );
 const { storeToRefs } = require( 'pinia' );
 const { CdxButton, CdxIcon, CdxMessage, CdxTextInput } = require( '../codex.js' );
-const {
-	cdxIconEdit, cdxIconInfo, cdxIconLinkExternal, cdxIconSearch
-} = require( '../icons.json' );
+const { cdxIconEdit, cdxIconInfo, cdxIconSearch } = require( '../icons.json' );
 const { scrollToTop } = require( '../utils/scroll.js' );
 const { isMobile } = require( '../utils/mobile.js' );
 const useArticleGuidanceStore = require( '../stores/useArticleGuidanceStore.js' );
-const { getMissingTypeFeedbackUrl } = require( '../utils/projectFeedback.js' );
 const { outlineEventContext } = require( '../utils/outlineSelection.js' );
 const instrument = require( '../logging/instrument.js' );
 const StateMessage = require( './StateMessage.vue' );
@@ -208,11 +186,6 @@ module.exports = defineComponent( {
 			emit( 'edit-title' );
 		};
 
-		const missingTypeFeedbackUrl = computed( () => {
-			const title = store.articleTitle || store.trimmedQuery;
-			return getMissingTypeFeedbackUrl( title );
-		} );
-
 		return {
 			outlinesList,
 			filteredOutlines,
@@ -228,9 +201,7 @@ module.exports = defineComponent( {
 			handleEditTitle,
 			cdxIconEdit,
 			cdxIconInfo,
-			cdxIconLinkExternal,
-			cdxIconSearch,
-			missingTypeFeedbackUrl
+			cdxIconSearch
 		};
 	}
 } );
@@ -328,46 +299,6 @@ module.exports = defineComponent( {
 	text-align: center;
 }
 
-.ext-articleguidance-outlines-no-match {
-	margin-top: 24px;
-	display: flex;
-	justify-content: center;
-	align-items: center;
-	flex-wrap: wrap;
-	gap: 4px;
-	text-align: center;
-}
-
-.ext-articleguidance-outlines-no-match-prefix {
-	color: @color-subtle;
-}
-
-.ext-articleguidance-outlines-no-match-link {
-	.cdx-mixin-link();
-
-	.cdx-icon {
-		color: inherit;
-	}
-
-	&:visited {
-		.cdx-icon {
-			color: @color-link--visited;
-		}
-
-		&:hover {
-			.cdx-icon {
-				color: @color-link--visited--hover;
-			}
-		}
-
-		&:active {
-			.cdx-icon {
-				color: @color-link--visited--active;
-			}
-		}
-	}
-}
-
 .ext-articleguidance-error {
 	margin-bottom: 16px;
 }
@@ -455,14 +386,6 @@ module.exports = defineComponent( {
 
 		.ext-articleguidance-outlines-actions-helper {
 			text-align: start;
-		}
-
-		.ext-articleguidance-outlines-no-match {
-			justify-content: flex-start;
-			text-align: left;
-			border-top: @border-width-base @border-style-base @border-color-subtle;
-			padding-top: 12px;
-			margin-top: 16px;
 		}
 	}
 }

@@ -193,10 +193,6 @@
 			"value": null,
 			"description": "Host header for the reference-risk model, needed with the internal LiftWing endpoint. Null sends none."
 		},
-		"ArticleGuidanceFeedbackTalkPage": {
-			"value": "",
-			"description": "Full title of the local talk page that collects Article Guidance feedback, e.g. 'Wikipedia talk:Article Guidance'. Empty falls back to Talk:Article guidance on mediawiki.org."
-		},
 		"ArticleGuidanceSuggestedArticleTypes": {
 			"value": [
 				{ "id": "Q33999", "matchVia": "P106" },
@@ -486,7 +482,6 @@
 				"utils/citation.js",
 				"utils/links.js",
 				"utils/scroll.js",
-				"utils/projectFeedback.js",
 				"utils/script.js",
 				"utils/title.js",
 				"logging/notability.js",
@@ -498,8 +493,7 @@
 					"config": [
 						"ArticleGuidanceInstrumentName",
 						"ArticleGuidanceCxServerUrl",
-						"ArticleGuidanceCxTargetLanguage",
-						"ArticleGuidanceFeedbackTalkPage"
+						"ArticleGuidanceCxTargetLanguage"
 					]
 				},
 				{
@@ -606,14 +600,11 @@
 				"articleguidance-notability-tag-junior",
 				"articleguidance-notability-tag-draft",
 				"articleguidance-notability-tag-draft-location",
-				"articleguidance-specialnewarticle-no-matching-type",
 				"articleguidance-specialnewarticle-outlines-intro",
 				"articleguidance-specialnewarticle-outlines-filter-placeholder",
 				"articleguidance-specialnewarticle-outlines-filter-no-results",
 				"articleguidance-specialnewarticle-outlines-info-label",
 				"articleguidance-specialnewarticle-outlines-skip",
-				"articleguidance-specialnewarticle-missing-type-feedback",
-				"articleguidance-feedback-missing-type-preloadtitle",
 				"articleguidance-subjectcovered-subtitle",
 				"articleguidance-subjectcovered-button",
 				"articleguidance-subjectcovered-redirect-description",

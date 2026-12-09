@@ -1,0 +1,14 @@
+{
+	"@metadata": {
+		"authors": [
+			"Noooote"
+		]
+	},
+	"articleguidance-desc": "Ta dale habilidad con maga usuario crea articulo por medio de un proceso guiao",
+	"articleguidance-disabled-title": "No hay el guia de articulo",
+	"articleguidance-disabled": "Hende activo en este wiki el [[mw:Special:MyLanguage/Article_guidance|Guia na Articulo]].",
+	"articleguidance-pref-enable-label": "Usa guia de articulo na creada de nuevo articulo",
+	"articleguidance-specialnewarticle-skip-guidance-prefix": "Salta na asistencia.",
+	"articleguidance-specialnewarticle-skip-guidance-link": "Man edit sin guia del comunidad.",
+	"articleguidance-specialnewarticle-skip-guidance-info-label": "Aprende mas acerca na guia de articulo"
+}

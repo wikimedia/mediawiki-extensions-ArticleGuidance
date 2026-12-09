@@ -172,7 +172,8 @@ function logSelectManualTopic( outline ) {
  * @param {Object} outline The generic outline, from outlineEventContext(). Its
  *   matched_qid is always null: the user chose the outline, no Wikidata match did.
  * @param {string} trigger 'no_results' or 'search_error' for the Continue button when no
- *   subject shows, or 'skip_selection' for the card below the subjects.
+ *   subject shows, or 'skip_selection' for the card below the subjects. Both continue
+ *   with the generic outline only when the wiki has no types.
  */
 function logContinueWithGeneric( outline, trigger ) {
 	const data = {};

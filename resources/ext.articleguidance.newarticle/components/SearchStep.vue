@@ -102,9 +102,7 @@
 							:title="$i18n(
 								'articleguidance-specialnewarticle-skip-selection'
 							).text()"
-							:description="$i18n(
-								'articleguidance-specialnewarticle-skip-selection-description'
-							).text()"
+							:description="skipSelectionDescription"
 							:icon="cdxIconNext"
 							:interactive="true"
 							class="ext-articleguidance-skip-selection"
@@ -307,9 +305,19 @@ module.exports = defineComponent( {
 			}
 		};
 
+		// With types, skipping the subject opens the type list (T444788)
 		const handleSkipSelection = () => {
-			continueWithGeneric( 'skip_selection' );
+			if ( hasTypedOutlines.value ) {
+				store.browseOutlines();
+			} else {
+				continueWithGeneric( 'skip_selection' );
+			}
 		};
+
+		const skipSelectionDescription = computed( () => mw.msg( hasTypedOutlines.value ?
+			'articleguidance-specialnewarticle-skip-selection-browse-description' :
+			'articleguidance-specialnewarticle-skip-selection-description'
+		) );
 
 		// Handle going back from outlines
 		const handleHideOutlines = () => {
@@ -404,6 +412,7 @@ module.exports = defineComponent( {
 			handleSelect,
 			handleContinue,
 			handleSkipSelection,
+			skipSelectionDescription,
 			handleHideOutlines,
 			handleEditTitle,
 			handleRetry,

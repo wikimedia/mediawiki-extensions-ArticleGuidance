@@ -13,6 +13,7 @@
 	"articleguidance-outlines-custom-heading": "Aner Artikeltyppen",
 	"articleguidance-outlines-custom-label": "Artikeltyppen",
 	"articleguidance-outlines-custom-placeholder": "Sicht no Wikidata-Elementer",
+	"articleguidance-outlines-stats-created": "{{PLURAL:$1|$1 Artikel|$1 Artikelen}}",
 	"articleguidance-outlinebuilder-page-exists": "Et gëtt schonn eng Säit mat deem Numm. Wielt en aneren Numm.",
 	"articleguidance-outlinebuilder-advanced": "Erweidert Optiounen",
 	"articleguidance-outlinebuilder-placeholder-year": "Joer",

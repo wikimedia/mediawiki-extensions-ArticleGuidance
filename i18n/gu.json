@@ -1,7 +1,8 @@
 {
 	"@metadata": {
 		"authors": [
-			"Aniket"
+			"Aniket",
+			"KartikMistry"
 		]
 	},
 	"articleguidance-desc": "વપરાશકર્તાઓને માર્ગદર્શન અને સહાય પુરી પાડતા કાર્યપ્રવાહ દ્વારા લેખો બનાવવા માટે મદદ  કરે છે.",
@@ -10,7 +11,7 @@
 	"articleguidance-pref-enable-label": "નવા લેખો બનાવતી વખતે લેખ માર્ગદર્શનનો ઉપયોગ કરો",
 	"articleguidance-pref-enable-help": "જ્યારે ઉપલબ્ધ હોય, ત્યારે નવો લેખ બનાવવાથી માનક સંપાદકને બદલે માર્ગદર્શિત અનુભવ ખુલે છે.",
 	"outlines": "લેખ માર્ગદર્શન રૂપરેખા",
-	"outlines-summary": "રૂપરેખામાં ઓછા અનુભવી સંપાદકો માટે લેખનું સારું પ્રથમ સંસ્કરણ બનાવવા માટે માર્ગદર્શન અને નિયંત્રણો હોય છે. દરેક હાલની રૂપરેખાને લેખ માર્ગદર્શન સુવિધા દ્વારા ઉપયોગ કરવામાં આવે છે, જે રૂપરેખા પ્રકાર સાથે મેળ ખાતા લેખો માટે પગલાં અને ટીપ્સ પ્રદાન કરે છે. દરેક રૂપરેખા એ એક વિકિ પૃષ્ઠ છે જે <article-guideance> ટેગનો ઉપયોગ કરે છે.</article-guideance>",
+	"outlines-summary": "રૂપરેખામાં ઓછા અનુભવી સંપાદકો માટે લેખનું સારું પ્રથમ સંસ્કરણ બનાવવા માટે માર્ગદર્શન અને નિયંત્રણો હોય છે. દરેક હાલની રૂપરેખાને લેખ માર્ગદર્શન સુવિધા દ્વારા ઉપયોગ કરવામાં આવે છે, જે રૂપરેખા પ્રકાર સાથે મેળ ખાતા લેખો માટે પગલાં અને ટીપ્સ પ્રદાન કરે છે. દરેક રૂપરેખા એ એક વિકિ પૃષ્ઠ છે જે <code>&lt;article-guidance&gt;</code> ટેગનો ઉપયોગ કરે છે.",
 	"articleguidance-outlines-heading": "હાલની રૂપરેખાઓનું સંચાલન કરો",
 	"articleguidance-outlines-suggested-heading": "નવી રૂપરેખા બનાવો",
 	"articleguidance-outlines-suggested-subtext": "લેખ માર્ગદર્શિકા સામાન્ય લેખ પ્રકારોનો સમૂહ સૂચવે છે જેની રૂપરેખા હોવી જોઈએ. સૂચવેલા $ $2 પ્રકારોમાંથી $1 માં {{PLURAL:$1| પાસે|છે}} એક રૂપરેખા છે. ડ્રાફ્ટ કરવા માટે નીચેનો એક પ્રકાર પસંદ કરો.",
@@ -185,14 +186,11 @@
 	"articleguidance-notability-tag-draft": "પ્રકાશનને ફક્ત ડ્રાફ્ટ અથવા યુઝર નેમસ્પેસ હેઠળ જ મંજૂરી છે.",
 	"articleguidance-notability-tag-sources": "ફક્ત એવા વિષયો જ બનાવી શકાય છે જેના માટે વપરાશકર્તાએ ઓછામાં ઓછા $1 વિશ્વસનીય {{PLURAL:$1| સ્ત્રોત|સ્ત્રોત}} પૂરા પાડ્યા હોય અને સમુદાય તેમને નિરાશ ન કરે.",
 	"articleguidance-notability-tag-draft-location": "તમારો લેખ \" $1 \" પર બનાવવામાં આવશે.",
-	"articleguidance-specialnewarticle-no-matching-type": "યોગ્ય પ્રકાર નથી મળી રહ્યો?",
 	"articleguidance-specialnewarticle-outlines-intro": "સમુદાયે નીચેના વિષયો પર માર્ગદર્શન બનાવ્યું છે. તમે તેમાંથી એક પસંદ કરી શકો છો અથવા કોઈપણ વિષયને લાગુ પડે તેવા માર્ગદર્શન સાથે ચાલુ રાખી શકો છો.",
 	"articleguidance-specialnewarticle-outlines-filter-placeholder": "માર્ગદર્શિકા શોધો...",
 	"articleguidance-specialnewarticle-outlines-filter-no-results": "કોઈ મેળ ખાતી માર્ગદર્શિકા નથી",
 	"articleguidance-specialnewarticle-outlines-info-label": "$1 વિશે",
 	"articleguidance-specialnewarticle-outlines-skip": "સ્કિપ કરો",
-	"articleguidance-specialnewarticle-missing-type-feedback": "એક નવો પ્રકાર સૂચવો",
-	"articleguidance-feedback-missing-type-preloadtitle": "\" $1 \" માટે મેળ ખાતો લેખ પ્રકાર શોધી શકાયો નથી.",
 	"articleguidance-outline-page-prefix": "લેખ માટેનું માર્ગદર્શન",
 	"articleguidance-tracking-category": "લેખ માર્ગદર્શનનો ઉપયોગ કરતા પૃષ્ઠો",
 	"articleguidance-tracking-category-desc": "આ શ્રેણીના પાના આનો ઉપયોગ કરે છે<article-guidance> લેખ બનાવવા માટે માળખાગત માર્ગદર્શન પૂરું પાડવા માટે ટેગ.",

@@ -13,7 +13,7 @@
 		"@vue/test-utils": "2.4.11",
 		"eslint-config-wikimedia": "0.32.6",
 		"grunt-banana-checker": "0.13.0",
-		"jest": "30.3.0",
+		"jest": "30.5.2",
 		"jest-environment-jsdom": "30.3.0",
 		"stylelint-config-wikimedia": "0.19.4",
 		"vue": "3.5.43"

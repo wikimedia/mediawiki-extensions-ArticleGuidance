@@ -517,7 +517,6 @@
 						"cdxIconNewspaper",
 						"cdxIconNext",
 						"cdxIconReference",
-						"cdxIconSandbox",
 						"cdxIconSearch",
 						"cdxIconTrash"
 					]
@@ -587,12 +586,9 @@
 				"articleguidance-notability-warning",
 				"articleguidance-notability-warning-crosswiki",
 				"articleguidance-notability-warning-wikidata",
-				"articleguidance-notability-warning-draft",
 				"articleguidance-notability-options-heading",
 				"articleguidance-notability-option-wikidata-title",
 				"articleguidance-notability-option-wikidata-description",
-				"articleguidance-notability-option-sandbox-title",
-				"articleguidance-notability-option-sandbox-description",
 				"articleguidance-notability-option-learn-title",
 				"articleguidance-notability-option-learn-description",
 				"articleguidance-notability-tag-wikidata",

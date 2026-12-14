@@ -28,7 +28,8 @@ function formatArticleType( typeEntry ) {
  * Explain a SHOW/SKIP verdict in terms of the evaluated tags.
  *
  * Mirrors the gating in evaluateNotabilityTags(): `junior` never shows the step
- * on its own, and a present-but-inactive `junior` tag suppresses it entirely.
+ * on its own, a present-but-inactive `junior` tag suppresses it entirely, and
+ * a `draft` tag skips it because the editor continues with a draft.
  *
  * @param {Array} tagResults Array of { tag, active, detail }
  * @param {boolean} willShow The authoritative verdict
@@ -44,6 +45,9 @@ function explainVerdict( tagResults, willShow ) {
 	const junior = tagResults.find( ( r ) => r.tag === 'junior' );
 	if ( junior !== undefined && !junior.active ) {
 		return 'junior gate — user is not a junior editor';
+	}
+	if ( tagResults.some( ( r ) => r.tag === 'draft' ) ) {
+		return 'draft — editor continues with a draft';
 	}
 	return 'no active tags';
 }

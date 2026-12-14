@@ -46,7 +46,7 @@
 <script>
 const { defineComponent, computed, onMounted } = require( 'vue' );
 const { CdxButton, CdxIcon, CdxMessage } = require( '../codex.js' );
-const { cdxIconArrowPrevious, cdxIconBook, cdxIconLogoWikidata, cdxIconSandbox } = require( '../icons.json' );
+const { cdxIconArrowPrevious, cdxIconBook, cdxIconLogoWikidata } = require( '../icons.json' );
 const useArticleGuidanceStore = require( '../stores/useArticleGuidanceStore.js' );
 const { getPageUrl } = require( 'ext.articleguidance.common' );
 const { getThreshold } = require( '../utils/notability.js' );
@@ -78,11 +78,8 @@ module.exports = defineComponent( {
 					getThreshold( store.selectedOutline, 'crosswiki' )
 				).text();
 			}
-			if ( type ) {
-				// Messages that can be used here:
-				// * articleguidance-notability-warning-wikidata
-				// * articleguidance-notability-warning-draft
-				return mw.message( 'articleguidance-notability-warning-' + type ).text();
+			if ( type === 'wikidata' ) {
+				return mw.message( 'articleguidance-notability-warning-wikidata' ).text();
 			}
 			return mw.message( 'articleguidance-notability-warning' ).text();
 		} );
@@ -98,17 +95,6 @@ module.exports = defineComponent( {
 					description: mw.message( 'articleguidance-notability-option-wikidata-description' ).text(),
 					url: getPageUrl( 'Special:NewItem' ),
 					log: () => instrument.logNotabilityAction( 'wikidata_item' )
-				} );
-			}
-
-			if ( activeTags.value.includes( 'draft' ) ) {
-				options.push( {
-					key: 'sandbox',
-					icon: cdxIconSandbox,
-					title: mw.message( 'articleguidance-notability-option-sandbox-title' ).text(),
-					description: mw.message( 'articleguidance-notability-option-sandbox-description' ).text(),
-					action: () => store.confirmNotability(),
-					log: () => instrument.logNotabilityAction( 'sandbox' )
 				} );
 			}
 

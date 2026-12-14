@@ -206,7 +206,7 @@ function logAddSource( isValid, url, domain, classification, mandatory, itemType
 /**
  * Fire when the user clicks a notability option.
  *
- * @param {string} subtype Option chosen: 'wikidata_item', 'sandbox', or 'learn'.
+ * @param {string} subtype Option chosen: 'wikidata_item' or 'learn'.
  */
 function logNotabilityAction( subtype ) {
 	const data = {};

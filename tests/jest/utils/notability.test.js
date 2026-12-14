@@ -133,10 +133,25 @@ const notabilityCases = {
 		state: { ...BASE_STATE, selectedWikidataItem: true, sitelinkCount: 10 },
 		expected: { activeTags: [], willShow: false }
 	},
-	'multiple tags all inactive but draft → willShow true': {
+	'multiple tags all inactive but draft → willShow false': {
 		outline: { notabilityRisk: [ 'wikidata', 'crosswiki', 'draft' ] },
 		state: { ...BASE_STATE, selectedWikidataItem: true, sitelinkCount: 10 },
-		expected: { activeTags: [ 'draft' ], willShow: true }
+		expected: { activeTags: [ 'draft' ], willShow: false }
+	},
+	'only draft → willShow false': {
+		outline: { notabilityRisk: [ 'draft' ] },
+		state: BASE_STATE,
+		expected: { activeTags: [ 'draft' ], willShow: false }
+	},
+	'multiple tags active including draft → willShow false': {
+		outline: { notabilityRisk: [ 'wikidata', 'crosswiki', 'draft' ] },
+		state: BASE_STATE,
+		expected: { activeTags: [ 'wikidata', 'crosswiki', 'draft' ], willShow: false }
+	},
+	'multiple tags active including draft and junior → willShow false': {
+		outline: { notabilityRisk: [ 'crosswiki', 'junior', 'draft' ] },
+		state: BASE_STATE,
+		expected: { activeTags: [ 'crosswiki', 'junior', 'draft' ], willShow: false }
 	},
 	'multiple tags active but not junior → willShow false': {
 		outline: { notabilityRisk: [ 'wikidata', 'crosswiki', 'junior' ] },
@@ -158,29 +173,21 @@ test.each( Object.entries( notabilityCases ) )( 'evaluateNotabilityTags: %s', ( 
 } );
 
 // ---------------------------------------------------------------------------
-// getBlockingRestrictionType — priority: crosswiki > wikidata > draft
+// getBlockingRestrictionType — priority: crosswiki > wikidata
 // ---------------------------------------------------------------------------
 
 const blockingCases = {
-	'crosswiki takes priority over wikidata and draft': {
-		activeTags: [ 'crosswiki', 'wikidata', 'draft' ],
+	'crosswiki takes priority over wikidata': {
+		activeTags: [ 'crosswiki', 'wikidata' ],
 		expected: 'crosswiki'
 	},
 	'crosswiki alone': {
 		activeTags: [ 'crosswiki' ],
 		expected: 'crosswiki'
 	},
-	'wikidata takes priority over draft': {
-		activeTags: [ 'wikidata', 'draft' ],
-		expected: 'wikidata'
-	},
 	'wikidata alone': {
 		activeTags: [ 'wikidata' ],
 		expected: 'wikidata'
-	},
-	'draft alone': {
-		activeTags: [ 'draft' ],
-		expected: 'draft'
 	},
 	'empty tags → null': {
 		activeTags: [],

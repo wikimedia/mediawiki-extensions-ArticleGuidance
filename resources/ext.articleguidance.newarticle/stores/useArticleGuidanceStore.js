@@ -517,10 +517,6 @@ const useArticleGuidanceStore = defineStore( 'articleGuidance', () => {
 		titleSuggestion.value = null;
 	}
 
-	function confirmNotability() {
-		goTo( 'sources' );
-	}
-
 	function confirmSources() {
 		if ( hasInstructions.value ) {
 			goTo( 'instructions' );
@@ -605,7 +601,6 @@ const useArticleGuidanceStore = defineStore( 'articleGuidance', () => {
 		setArticleTitle,
 		confirmTitle,
 		resetTitleConflict,
-		confirmNotability,
 		confirmSources,
 		startWriting,
 		goToUpdateTitle,

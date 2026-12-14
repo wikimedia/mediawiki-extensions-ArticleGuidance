@@ -70,7 +70,7 @@ function evaluateTag( tag, state, outline ) {
 		case 'draft': {
 			return {
 				active: true,
-				detail: 'Editor will be invited to start article in draft or user space.'
+				detail: 'Article is created in draft or user space. The notability step is skipped.'
 			};
 		}
 		case 'sources': {
@@ -103,6 +103,10 @@ function evaluateNotabilityTags( outline, state ) {
 	if ( juniorResult !== undefined && !juniorResult.active ) {
 		return { tagResults, willShow: false };
 	}
+	// The editor can always continue with a draft, so no other restriction blocks them.
+	if ( outline.notabilityRisk.includes( 'draft' ) ) {
+		return { tagResults, willShow: false };
+	}
 	const willShow = tagResults.some( ( r ) => r.active && r.tag !== 'junior' );
 	return { tagResults, willShow };
 }
@@ -111,7 +115,7 @@ function evaluateNotabilityTags( outline, state ) {
  * Given a list of active notability tag names, return the highest-priority
  * restriction type that should drive the warning message.
  *
- * Priority: crosswiki > wikidata > draft.
+ * Priority: crosswiki > wikidata.
  *
  * @param {string[]} activeTags
  * @return {string|null}
@@ -122,9 +126,6 @@ function getBlockingRestrictionType( activeTags ) {
 	}
 	if ( activeTags.includes( 'wikidata' ) ) {
 		return 'wikidata';
-	}
-	if ( activeTags.includes( 'draft' ) ) {
-		return 'draft';
 	}
 	return null;
 }

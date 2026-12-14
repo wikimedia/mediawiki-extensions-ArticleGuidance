@@ -36,7 +36,8 @@ function fetchOutlines() {
  * Fetch the suggested article types that have no outline, from the same request
  * as the outlines.
  *
- * @return {Promise<Array>} Promise resolving to { id, label, matchVia, hierarchyDepth } entries
+ * @return {Promise<Array>} Promise resolving to { id, label, description, matchVia,
+ *   hierarchyDepth } entries
  * @throws {Error} If the API request fails
  */
 function fetchSuggestedTypes() {

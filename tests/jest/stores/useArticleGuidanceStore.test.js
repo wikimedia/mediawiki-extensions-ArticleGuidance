@@ -14,14 +14,28 @@ jest.mock(
 );
 jest.mock(
 	'../../../resources/ext.articleguidance.newarticle/logging/instrument.js',
-	() => ( {} )
+	() => ( { logWriteStart: jest.fn() } )
+);
+jest.mock(
+	'../../../resources/ext.articleguidance.newarticle/logging/notability.js',
+	() => ( { reportNotabilityEvaluation: jest.fn() } )
+);
+jest.mock(
+	'../../../resources/ext.articleguidance.newarticle/utils/articleUrl.js',
+	() => ( { getCreateArticleUrl: jest.fn( () => '#' ) } )
 );
 jest.mock(
 	'../../../resources/ext.articleguidance.newarticle/composables/matchOutline.js',
 	() => ( { matchOutline: jest.fn() } )
 );
 
-const { fetchOutlines } = require( '../../../resources/ext.articleguidance.common/index.js' );
+const {
+	fetchOutlines,
+	fetchSuggestedTypes
+} = require( '../../../resources/ext.articleguidance.common/index.js' );
+const {
+	getCreateArticleUrl
+} = require( '../../../resources/ext.articleguidance.newarticle/utils/articleUrl.js' );
 const useArticleGuidanceStore = require(
 	'../../../resources/ext.articleguidance.newarticle/stores/useArticleGuidanceStore.js'
 );
@@ -50,14 +64,32 @@ const defaultGenericOutline = {
 	articleTypes: []
 };
 
-describe( 'useArticleGuidanceStore hasTypedOutlines', () => {
+const filmType = {
+	id: 'Q11424',
+	label: 'Film',
+	description: 'sequence of images that give the impression of movement',
+	matchVia: null,
+	hierarchyDepth: 3
+};
+const bookType = { id: 'Q571', label: 'Book', description: null, matchVia: null, hierarchyDepth: 3 };
+const filmItem = {
+	label: 'Film',
+	description: 'sequence of images that give the impression of movement',
+	suggestedQId: 'Q11424'
+};
+
+beforeEach( () => {
+	fetchSuggestedTypes.mockResolvedValue( [] );
+} );
+
+describe( 'useArticleGuidanceStore hasTypesToBrowse', () => {
 	it( 'is false when the wiki has only its own generic outline', async () => {
 		fetchOutlines.mockResolvedValue( [ wikiGenericOutline ] );
 		const store = useArticleGuidanceStore();
 
 		await store.loadOutlines();
 
-		expect( store.hasTypedOutlines.value ).toBe( false );
+		expect( store.hasTypesToBrowse.value ).toBe( false );
 		expect( store.genericOutline.value ).toEqual( wikiGenericOutline );
 	} );
 
@@ -67,7 +99,7 @@ describe( 'useArticleGuidanceStore hasTypedOutlines', () => {
 
 		await store.loadOutlines();
 
-		expect( store.hasTypedOutlines.value ).toBe( false );
+		expect( store.hasTypesToBrowse.value ).toBe( false );
 	} );
 
 	it( 'is true when the wiki has a typed outline', async () => {
@@ -76,7 +108,65 @@ describe( 'useArticleGuidanceStore hasTypedOutlines', () => {
 
 		await store.loadOutlines();
 
-		expect( store.hasTypedOutlines.value ).toBe( true );
-		expect( store.outlinesList.value ).toEqual( [ companyOutline ] );
+		expect( store.hasTypesToBrowse.value ).toBe( true );
+		expect( store.browseList.value ).toEqual( [ companyOutline ] );
+	} );
+
+	it( 'is true when the wiki has only suggested types', async () => {
+		fetchOutlines.mockResolvedValue( [ defaultGenericOutline ] );
+		fetchSuggestedTypes.mockResolvedValue( [ filmType ] );
+		const store = useArticleGuidanceStore();
+
+		await store.loadOutlines();
+
+		expect( store.hasTypesToBrowse.value ).toBe( true );
+	} );
+} );
+
+describe( 'useArticleGuidanceStore browseList', () => {
+	it( 'sorts the outlines and the suggested types by label', async () => {
+		fetchOutlines.mockResolvedValue( [ wikiGenericOutline, companyOutline ] );
+		fetchSuggestedTypes.mockResolvedValue( [ filmType, bookType ] );
+		const store = useArticleGuidanceStore();
+
+		await store.loadOutlines();
+
+		expect( store.browseList.value ).toEqual( [
+			{ label: 'Book', description: null, suggestedQId: 'Q571' },
+			companyOutline,
+			filmItem
+		] );
+	} );
+
+	it( 'leaves out a suggested type with no label', async () => {
+		fetchOutlines.mockResolvedValue( [ wikiGenericOutline ] );
+		fetchSuggestedTypes.mockResolvedValue( [ filmType, { id: 'Q571', label: null } ] );
+		const store = useArticleGuidanceStore();
+
+		await store.loadOutlines();
+
+		expect( store.browseList.value ).toEqual( [ filmItem ] );
+	} );
+} );
+
+describe( 'useArticleGuidanceStore selectOutline', () => {
+	it( 'sends the chosen suggested type with the generic outline', async () => {
+		const store = useArticleGuidanceStore();
+
+		await store.selectOutline( defaultGenericOutline, 'Q11424' );
+		store.startWriting();
+
+		expect( store.selectedOutline.value ).toEqual( defaultGenericOutline );
+		expect( getCreateArticleUrl.mock.lastCall[ 5 ] ).toBe( 'Q11424' );
+	} );
+
+	it( 'clears the suggested type when the user skips the type selection', async () => {
+		const store = useArticleGuidanceStore();
+
+		await store.selectOutline( defaultGenericOutline, 'Q11424' );
+		await store.selectOutline( defaultGenericOutline );
+		store.startWriting();
+
+		expect( getCreateArticleUrl.mock.lastCall[ 5 ] ).toBeNull();
 	} );
 } );

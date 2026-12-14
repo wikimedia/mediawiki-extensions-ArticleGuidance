@@ -232,7 +232,8 @@ class RedLinkRedirectHandler implements BeforeInitializeHook {
 			// holds the Wikidata item the user selected, so the article can be connected
 			// to it once published. It also holds the outline (the preload page), the
 			// outline type that the item matched, and the suggested type that the item
-			// matched when the generic outline was used. They are reported when it is saved.
+			// matched or the user chose when the generic outline was used. They are reported
+			// when it is saved.
 			// The page ID identifies the outline even after the page is moved.
 			$item = $request->getVal( 'articleguidanceitem' );
 			$matchedQid = $request->getVal( 'articleguidancematchedqid' );

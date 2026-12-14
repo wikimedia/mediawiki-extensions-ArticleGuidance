@@ -14,7 +14,7 @@
 		</div>
 
 		<p class="ext-articleguidance-outlines-intro">
-			{{ $i18n( 'articleguidance-specialnewarticle-outlines-intro' ).text() }}
+			{{ $i18n( 'articleguidance-specialnewarticle-outlines-types-intro' ).text() }}
 		</p>
 
 		<!-- Loading state -->
@@ -30,7 +30,7 @@
 			{{ $i18n( 'articleguidance-specialnewarticle-outlines-error' ).text() }}
 		</cdx-message>
 
-		<template v-if="!loading && outlinesList.length > 0">
+		<template v-if="!loading && browseList.length > 0">
 			<cdx-text-input
 				ref="filterInput"
 				v-model="filterQuery"
@@ -47,7 +47,7 @@
 			<ul class="ext-articleguidance-outlines-list">
 				<li
 					v-for="outlineItem in filteredOutlines"
-					:key="outlineItem.title"
+					:key="itemKey( outlineItem )"
 					class="ext-articleguidance-outlines-item"
 				>
 					<div class="ext-articleguidance-outlines-item-row">
@@ -66,7 +66,7 @@
 								'articleguidance-specialnewarticle-outlines-info-label',
 								outlineItem.label
 							).text()"
-							:aria-expanded="expandedTitle === outlineItem.title ? 'true' : 'false'"
+							:aria-expanded="isExpanded( outlineItem ) ? 'true' : 'false'"
 							class="ext-articleguidance-outlines-item-info"
 							@click="toggleDescription( outlineItem )"
 						>
@@ -79,7 +79,7 @@
 						class="ext-articleguidance-outlines-item-description"
 						:class="{
 							'ext-articleguidance-outlines-item-description--expanded':
-								expandedTitle === outlineItem.title
+								isExpanded( outlineItem )
 						}"
 					>
 						{{ outlineItem.description }}
@@ -97,7 +97,7 @@
 		<!-- The list shows only when the outlines are loaded, and loaded
 		outlines always include a generic one. -->
 		<div
-			v-if="!loading && outlinesList.length > 0"
+			v-if="!loading && browseList.length > 0"
 			class="ext-articleguidance-outlines-actions"
 		>
 			<cdx-button @click="handleSelectOutline( genericOutline )">
@@ -137,21 +137,25 @@ module.exports = defineComponent( {
 	setup( props, { emit } ) {
 		const store = useArticleGuidanceStore();
 		const {
-			outlinesList, genericOutline, trimmedQuery,
+			browseList, genericOutline, trimmedQuery,
 			outlinesLoading: loading, outlinesError: error
 		} = storeToRefs( store );
 
 		const filterInput = ref( null );
 		const filterQuery = ref( '' );
-		// Title of the outline whose description shows
-		const expandedTitle = ref( null );
+		// Key of the item whose description shows
+		const expandedKey = ref( null );
+
+		// A suggested type has no outline page, so its Q ID identifies it
+		const itemKey = ( outlineItem ) => outlineItem.title || outlineItem.suggestedQId;
+		const isExpanded = ( outlineItem ) => expandedKey.value === itemKey( outlineItem );
 
 		const filteredOutlines = computed( () => {
 			const filterText = filterQuery.value.trim().toLowerCase();
 			if ( !filterText ) {
-				return outlinesList.value;
+				return browseList.value;
 			}
-			return outlinesList.value.filter(
+			return browseList.value.filter(
 				( outline ) => outline.label.toLowerCase().includes( filterText )
 			);
 		} );
@@ -171,14 +175,17 @@ module.exports = defineComponent( {
 		} );
 
 		const handleSelectOutline = ( outlineItem ) => {
+			// A suggested type has no outline, so it uses the generic outline
+			const suggestedQId = outlineItem.suggestedQId || null;
+			const outline = suggestedQId ? genericOutline.value : outlineItem;
 			// The user chose the outline directly, so no Q ID matched.
-			instrument.logSelectManualTopic( outlineEventContext( outlineItem, null ) );
-			store.selectOutline( outlineItem );
+			instrument.logSelectManualTopic( outlineEventContext( outline, null ), suggestedQId );
+			store.selectOutline( outline, suggestedQId );
 		};
 
 		const toggleDescription = ( outlineItem ) => {
-			expandedTitle.value = expandedTitle.value === outlineItem.title ?
-				null : outlineItem.title;
+			expandedKey.value = expandedKey.value === itemKey( outlineItem ) ?
+				null : itemKey( outlineItem );
 		};
 
 		// The title is the query, so the user edits it in the search field
@@ -187,7 +194,7 @@ module.exports = defineComponent( {
 		};
 
 		return {
-			outlinesList,
+			browseList,
 			filteredOutlines,
 			genericOutline,
 			trimmedQuery,
@@ -195,7 +202,8 @@ module.exports = defineComponent( {
 			error,
 			filterInput,
 			filterQuery,
-			expandedTitle,
+			itemKey,
+			isExpanded,
 			handleSelectOutline,
 			toggleDescription,
 			handleEditTitle,

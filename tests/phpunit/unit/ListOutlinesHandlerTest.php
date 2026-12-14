@@ -29,11 +29,17 @@ class ListOutlinesHandlerTest extends MediaWikiUnitTestCase {
 		$wikidataInfoFetcher = $this->createMock( WikidataInfoFetcher::class );
 		$wikidataInfoFetcher->method( 'fetchEntitiesCached' )->willReturnMap( [
 			[ [ 'Q5', 'Q7889' ], 'en', null, [
-				'Q5' => [ 'label' => 'human', 'matchVia' => null, 'hierarchyDepth' => 4 ],
+				'Q5' => [
+					'label' => 'human', 'description' => 'any member of Homo sapiens',
+					'matchVia' => null, 'hierarchyDepth' => 4,
+				],
 				'Q7889' => [ 'label' => 'video game', 'matchVia' => 'P279', 'hierarchyDepth' => 6 ],
 			] ],
 			[ [ 'Q33999' ], 'en', 'P106', [
-				'Q33999' => [ 'label' => 'actor', 'matchVia' => 'P106', 'hierarchyDepth' => 3 ],
+				'Q33999' => [
+					'label' => 'actor', 'description' => 'person who acts in a production',
+					'matchVia' => 'P106', 'hierarchyDepth' => 3,
+				],
 			] ],
 		] );
 
@@ -54,9 +60,18 @@ class ListOutlinesHandlerTest extends MediaWikiUnitTestCase {
 
 		$this->assertSame( [ $cityOutline ], $data['outlines'] );
 		$this->assertSame( [
-			[ 'id' => 'Q33999', 'label' => 'actor', 'matchVia' => 'P106', 'hierarchyDepth' => 3 ],
-			[ 'id' => 'Q5', 'label' => 'human', 'matchVia' => null, 'hierarchyDepth' => 4 ],
-			[ 'id' => 'Q7889', 'label' => 'video game', 'matchVia' => 'P279', 'hierarchyDepth' => 6 ],
+			[
+				'id' => 'Q33999', 'label' => 'actor', 'description' => 'person who acts in a production',
+				'matchVia' => 'P106', 'hierarchyDepth' => 3,
+			],
+			[
+				'id' => 'Q5', 'label' => 'human', 'description' => 'any member of Homo sapiens',
+				'matchVia' => null, 'hierarchyDepth' => 4,
+			],
+			[
+				'id' => 'Q7889', 'label' => 'video game', 'description' => null,
+				'matchVia' => 'P279', 'hierarchyDepth' => 6,
+			],
 		], $data['suggestedTypes'] );
 	}
 }

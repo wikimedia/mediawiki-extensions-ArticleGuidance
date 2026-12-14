@@ -238,7 +238,7 @@
 				{ "id": "Q7278" },
 				{ "id": "Q34770" }
 			],
-			"description": "Article types that Special:Outlines suggests an outline for, when the wiki does not have one yet. Each entry has the Wikidata Q ID of the type (id), and optionally the property that an item matches the type through (matchVia), as in ArticleGuidanceMatchViaRules. Without matchVia, an item matches through P31/P279. Article Guidance also matches the subject of an article that uses the generic outline against these types, to measure the demand for an outline."
+			"description": "Article types that Special:Outlines suggests an outline for, when the wiki does not have one yet. Each entry has the Wikidata Q ID of the type (id), and optionally the property that an item matches the type through (matchVia), as in ArticleGuidanceMatchViaRules. Without matchVia, an item matches through P31/P279. Special:NewArticle also lists these types in the manual selection, and uses the generic outline for them. Article Guidance records the type that the user chose, or that the subject of an article with the generic outline matched, to measure the demand for an outline."
 		}
 	},
 	"AutoloadNamespaces": {
@@ -555,7 +555,8 @@
 				"articleguidance-specialnewarticle-results-description",
 				"articleguidance-specialnewarticle-skip-selection",
 				"articleguidance-specialnewarticle-skip-selection-description",
-				"articleguidance-specialnewarticle-skip-selection-browse-description",
+				"articleguidance-specialnewarticle-skip-selection-topics",
+				"articleguidance-specialnewarticle-skip-selection-topics-description",
 				"articleguidance-specialnewarticle-skip-guidance-prefix",
 				"articleguidance-specialnewarticle-skip-guidance-link",
 				"articleguidance-specialnewarticle-skip-guidance-info-label",
@@ -596,7 +597,7 @@
 				"articleguidance-notability-tag-junior",
 				"articleguidance-notability-tag-draft",
 				"articleguidance-notability-tag-draft-location",
-				"articleguidance-specialnewarticle-outlines-intro",
+				"articleguidance-specialnewarticle-outlines-types-intro",
 				"articleguidance-specialnewarticle-outlines-filter-placeholder",
 				"articleguidance-specialnewarticle-outlines-filter-no-results",
 				"articleguidance-specialnewarticle-outlines-info-label",

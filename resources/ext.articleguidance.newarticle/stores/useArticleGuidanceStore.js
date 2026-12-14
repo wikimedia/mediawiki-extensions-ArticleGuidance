@@ -37,13 +37,16 @@ const useArticleGuidanceStore = defineStore( 'articleGuidance', () => {
 	const selectedOutline = ref( null );
 	// Article-type Q ID that the selected result matched, if any
 	const matchedQId = ref( null );
-	// Suggested type with no outline that the selected result matched, when no outline matched
+	// Suggested type with no outline that the selected result matched, when no outline
+	// matched, or that the user chose in the browse panel
 	const suggestedQId = ref( null );
 	// True from the selection of a result until the next step is known
 	const selectionPending = ref( false );
 	const selectionError = ref( false );
 	const references = ref( [] );
 	const outlines = ref( null );
+	// Suggested types that have no outline on the wiki
+	const suggestedTypes = ref( [] );
 	const outlinesLoading = ref( false );
 	const outlinesError = ref( null );
 	const localArticle = ref( null );
@@ -93,15 +96,25 @@ const useArticleGuidanceStore = defineStore( 'articleGuidance', () => {
 	);
 
 	// The browse panel lists types of article, so the generic outline stays out
-	// of it. The panel shows it on a separate card instead.
-	const outlinesList = computed( () => ( outlines.value || [] )
+	// of it. The panel shows it on a separate card instead. A suggested type has no
+	// outline, so its selection uses the generic outline and signals the demand for
+	// an outline of that type (T448178). A type without a label cannot show.
+	const browseList = computed( () => ( outlines.value || [] )
 		.filter( ( outline ) => !outline.generic )
+		.concat( suggestedTypes.value
+			.filter( ( type ) => !!type.label )
+			.map( ( type ) => ( {
+				label: type.label,
+				description: type.description,
+				suggestedQId: type.id
+			} ) )
+		)
 		.sort( ( a, b ) => a.label.localeCompare( b.label ) )
 	);
 	// The server always serves a generic outline: the wiki's own, or the
 	// default one (T437432). It is null only until the outlines load.
 	const genericOutline = computed( () => findGenericOutline( outlines.value ) );
-	const hasTypedOutlines = computed( () => outlinesList.value.length > 0 );
+	const hasTypesToBrowse = computed( () => browseList.value.length > 0 );
 	const showOutlines = ref( false );
 
 	function goTo( step ) {
@@ -124,7 +137,10 @@ const useArticleGuidanceStore = defineStore( 'articleGuidance', () => {
 
 		loadingPromise = ( async () => {
 			try {
-				const data = await fetchOutlines();
+				// Both come from the same request
+				const [ data, types ] = await Promise.all(
+					[ fetchOutlines(), fetchSuggestedTypes() ]
+				);
 				// The server always adds a generic outline (T437432), and the
 				// workflow relies on it. A payload without one comes from an
 				// older server, for example from the CDN cache during a
@@ -133,6 +149,7 @@ const useArticleGuidanceStore = defineStore( 'articleGuidance', () => {
 				if ( !findGenericOutline( data ) ) {
 					throw new Error( 'Outlines have no generic outline' );
 				}
+				suggestedTypes.value = types || [];
 				outlines.value = data;
 				return data;
 			} catch ( err ) {
@@ -247,15 +264,14 @@ const useArticleGuidanceStore = defineStore( 'articleGuidance', () => {
 		let fallback = 'none';
 		matchedQId.value = null;
 		suggestedQId.value = null;
-		// The search does not wait for the outlines, so they can still be loading
-		const [ loadedOutlines, suggestedTypes ] = await withRetry(
-			() => Promise.all( [ loadOutlines(), fetchSuggestedTypes() ] )
-		);
+		// The search does not wait for the outlines, so they can still be loading.
+		// The suggested types load with them.
+		const loadedOutlines = await withRetry( loadOutlines );
 		try {
 			// The user waits from the selection, so the timeout includes the outlines load
 			const match = await withTimeout(
 				matchOutline(
-					result, loadedOutlines, suggestedTypes, mw.config.get( 'wgUserLanguage' )
+					result, loadedOutlines, suggestedTypes.value, mw.config.get( 'wgUserLanguage' )
 				),
 				MATCHING_TIMEOUT - ( performance.now() - startTime )
 			);
@@ -383,7 +399,12 @@ const useArticleGuidanceStore = defineStore( 'articleGuidance', () => {
 		}
 	}
 
-	async function selectOutline( outline ) {
+	/**
+	 * @param {Object} outline Selected outline
+	 * @param {string|null} [suggestedTypeQId] Suggested type that the user selected,
+	 *   when the outline is the generic outline that replaces it
+	 */
+	async function selectOutline( outline, suggestedTypeQId = null ) {
 		// Compare by page title: it uniquely identifies an outline, unlike a
 		// Q ID, which is one of possibly several (T421260)
 		const currentTitle = selectedOutline.value && selectedOutline.value.title;
@@ -393,7 +414,7 @@ const useArticleGuidanceStore = defineStore( 'articleGuidance', () => {
 		// The user picks the outline, so a result selected earlier no longer applies
 		selectedResult.value = null;
 		matchedQId.value = null;
-		suggestedQId.value = null;
+		suggestedQId.value = suggestedTypeQId;
 		selectedOutline.value = outline;
 		articleTitle.value = null;
 		titleSuggestion.value = null;
@@ -567,9 +588,9 @@ const useArticleGuidanceStore = defineStore( 'articleGuidance', () => {
 		selectionError,
 		references,
 		outlines,
-		outlinesList,
+		browseList,
 		genericOutline,
-		hasTypedOutlines,
+		hasTypesToBrowse,
 		isGenericOutlineSelected,
 		isDefaultOutlineSelected,
 		outlinesLoading,

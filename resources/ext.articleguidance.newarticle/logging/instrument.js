@@ -158,11 +158,13 @@ function logOutlineMatched( resultQid, outline, duration, fallback ) {
  *
  * @param {Object} outline Selected outline, from outlineEventContext(). Its matched_qid is
  *   always null: the user chose the outline, no Wikidata match did.
+ * @param {string|null} [suggestedQId] Suggested type that the user chose. The outline is
+ *   then the generic outline.
  */
-function logSelectManualTopic( outline ) {
+function logSelectManualTopic( outline, suggestedQId = null ) {
 	const data = {};
 	data.action_subtype = 'manual_topic';
-	data.action_context = { outline: outline };
+	data.action_context = { outline: outline, suggested_qid: suggestedQId };
 	submit( 'select_topic', data );
 }
 

@@ -85,12 +85,13 @@ class ListOutlinesHandler extends Handler {
 
 	/**
 	 * Get the suggested article types that have no outline. The client matches
-	 * the subject of an article against them to measure the demand for outlines.
+	 * the subject of an article against them to measure the demand for outlines,
+	 * and lists them for manual selection.
 	 *
 	 * The match-via and the hierarchy depth come from the same source as for an
 	 * outline, so that the client uses the same matching rules for both.
 	 *
-	 * @return array[] Entries with 'id', 'label', 'matchVia' and 'hierarchyDepth'
+	 * @return array[] Entries with 'id', 'label', 'description', 'matchVia' and 'hierarchyDepth'
 	 */
 	private function getSuggestedTypes(): array {
 		$configuredTypes = $this->config->get( 'ArticleGuidanceSuggestedArticleTypes' );
@@ -112,6 +113,7 @@ class ListOutlinesHandler extends Handler {
 				$typesById[$id] = [
 					'id' => $id,
 					'label' => $entity['label'] ?? null,
+					'description' => $entity['description'] ?? null,
 					'matchVia' => $explicitMatchVia ?? $entity['matchVia'] ?? null,
 					'hierarchyDepth' => $entity['hierarchyDepth'] ?? null,
 				];

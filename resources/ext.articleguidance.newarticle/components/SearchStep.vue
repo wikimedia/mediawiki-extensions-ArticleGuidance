@@ -99,9 +99,7 @@
 						>
 						</article-card>
 						<article-card
-							:title="$i18n(
-								'articleguidance-specialnewarticle-skip-selection'
-							).text()"
+							:title="skipSelectionTitle"
 							:description="skipSelectionDescription"
 							:icon="cdxIconNext"
 							:interactive="true"
@@ -211,7 +209,7 @@ module.exports = defineComponent( {
 
 		const store = useArticleGuidanceStore();
 		const {
-			searchQuery, showOutlines, genericOutline, hasTypedOutlines, selectionPending,
+			searchQuery, showOutlines, genericOutline, hasTypesToBrowse, selectionPending,
 			selectionError, selectedResult, outlinesLoading, outlinesError
 		} = storeToRefs( store );
 
@@ -298,26 +296,31 @@ module.exports = defineComponent( {
 		// With no types to browse, the panel would only offer the generic
 		// outline, so the button continues with it directly (T437432)
 		const handleContinue = () => {
-			if ( hasTypedOutlines.value ) {
+			if ( hasTypesToBrowse.value ) {
 				store.browseOutlines();
 			} else {
 				continueWithGeneric( error.value ? 'search_error' : 'no_results' );
 			}
 		};
 
+		const skipSelectionTitle = computed( () => mw.msg( hasTypesToBrowse.value ?
+			'articleguidance-specialnewarticle-skip-selection-topics' :
+			'articleguidance-specialnewarticle-skip-selection'
+		) );
+
+		const skipSelectionDescription = computed( () => mw.msg( hasTypesToBrowse.value ?
+			'articleguidance-specialnewarticle-skip-selection-topics-description' :
+			'articleguidance-specialnewarticle-skip-selection-description'
+		) );
+
 		// With types, skipping the subject opens the type list (T444788)
 		const handleSkipSelection = () => {
-			if ( hasTypedOutlines.value ) {
+			if ( hasTypesToBrowse.value ) {
 				store.browseOutlines();
 			} else {
 				continueWithGeneric( 'skip_selection' );
 			}
 		};
-
-		const skipSelectionDescription = computed( () => mw.msg( hasTypedOutlines.value ?
-			'articleguidance-specialnewarticle-skip-selection-browse-description' :
-			'articleguidance-specialnewarticle-skip-selection-description'
-		) );
 
 		// Handle going back from outlines
 		const handleHideOutlines = () => {
@@ -412,6 +415,7 @@ module.exports = defineComponent( {
 			handleSelect,
 			handleContinue,
 			handleSkipSelection,
+			skipSelectionTitle,
 			skipSelectionDescription,
 			handleHideOutlines,
 			handleEditTitle,

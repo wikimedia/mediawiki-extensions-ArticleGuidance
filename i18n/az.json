@@ -1,6 +1,7 @@
 {
 	"@metadata": {
 		"authors": [
+			"Hüseynzadə",
 			"Nemoralis"
 		]
 	},
@@ -26,6 +27,7 @@
 	"articleguidance-sources-subtitle": "Mənbələr oxuculara faktları yoxlamağa kömək edir və bu mövzunun nə üçün vacib olduğunu göstərir.",
 	"articleguidance-sources-add-source": "Mənbə əlavə et",
 	"articleguidance-sources-duplicate": "Bu mənbə artıq əlavə edilib",
+	"articleguidance-sources-rarely-accepted": "Bu mənbə digər redaktorlar tərəfindən nadir hallarda qəbul edilir. $1 məqalələri üçün qəbul edilən mənbələri yoxlayın.",
 	"articleguidance-sources-continue": "Davam et",
 	"articleguidance-sources-helper": "Yazarkən mənbələr əlavə edə bilərsiniz.",
 	"articleguidance-sources-helper-required": "Bu vikidəki $1 məqalə üçün mənbə tələb olunur.",
@@ -47,12 +49,9 @@
 	"articleguidance-notability-warning": "Bu tip yeni məqalələr bu vikidə tez-tez silinir. Aşağıdakı variantlardan biri ilə başlamaq yeni töhfə verənlərə uğur qazanmaq üçün daha yaxşı şans verir.",
 	"articleguidance-notability-warning-crosswiki": "Bu mövzu haqqında məqalə yaratmaq üçün onun artıq digər Vikipediyalarda mövcud olması lazımdır.",
 	"articleguidance-notability-warning-wikidata": "Bu tip məqaləni yalnız Vikidata elementi olan subyektlər üçün yarada bilərsiniz.",
-	"articleguidance-notability-warning-draft": "Bu məqalə qaralama kimi yaradılacaq. Hazır olduqda dərc edə bilərsiniz.",
 	"articleguidance-notability-options-heading": "Bunun əvəzinə töhfə verə biləcəyiniz yollar",
 	"articleguidance-notability-option-wikidata-title": "Bu mövzunu Vikidataya əlavə edin",
 	"articleguidance-notability-option-wikidata-description": "Bütün Vikipediyaların istifadə edə biləcəyi strukturlaşdırılmış data elementi yaradın",
-	"articleguidance-notability-option-sandbox-title": "Qaralamada başla",
-	"articleguidance-notability-option-sandbox-description": "Yayımlamazdan əvvəl qaralamada təkmilləşdirmə",
 	"articleguidance-notability-option-learn-title": "Bu vikinin yeni məqalələrdə nə axtardığını öyrənin",
 	"articleguidance-notability-option-learn-description": "İcmanın nə axtardığını anlayın",
 	"articleguidance-notability-tag-wikidata": "Yalnız Vikidatada mövcud olan mövzular yaradıla bilər.",

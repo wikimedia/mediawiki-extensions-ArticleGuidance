@@ -61,7 +61,6 @@
 	"articleguidance-invalid-article-type": "Недійсний тип статті: «$1» (очікуваний формат: Q12345)",
 	"articleguidance-notability-unknown-tags": "Невідомі теги: $1",
 	"articleguidance-notability-option-wikidata-title": "Додати цю тему до Вікіданих",
-	"articleguidance-notability-option-sandbox-title": "Почати у своїй пісочниці",
 	"articleguidance-notability-tag-wikidata": "Можна створювати лише теми, що існують у Вікіданих.",
 	"articleguidance-notability-tag-crosswiki": "Можна створювати лише теми, доступні принаймні $1 {{PLURAL:$1|іншою мовою|іншими мовами}}.",
 	"articleguidance-notability-tag-draft": "Публікація дозволена лише в просторі чернетки або користувача.",

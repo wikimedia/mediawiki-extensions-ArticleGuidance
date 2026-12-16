@@ -24,12 +24,19 @@
 	"articleguidance-notability-tag-draft": "Објављивање дозвољено само у именским просторима нацрт и корисник.",
 	"articleguidance-notability-tag-draft-location": "Ваш чланак ће бити направљен овде „$1”.",
 	"articleguidance-subjectcovered-button": "Унапређење чланка",
+	"articleguidance-subjectcovered-redirect-button": "Направи преусмерење",
+	"articleguidance-subjectcovered-redirect-saving": "Прављење преусмерња",
+	"articleguidance-subjectcovered-redirect-success": "„$1” сада преусмерава на „$2”.",
+	"articleguidance-subjectcovered-redirect-retry": "Покушај поново",
+	"articleguidance-subjectcovered-redirect-returnto": "Назад на $1",
 	"articleguidance-titleconflict-suggestion-prefix": "Сугестија:",
 	"articleguidance-titleconflict-continue": "Настави",
+	"articleguidance-titleconflict-selected-subject": "Изабрана тема",
 	"articleguidance-titleconflict-viewexisting": "Видети постојећи чланак",
 	"articleguidance-updatetitle-cancel": "Откажи",
 	"articleguidance-updatetitle-restore-redlink": "Опозови",
 	"articleguidance-publish-followup-confirmation-title": "Чланак је објављен!",
 	"articleguidance-publish-followup-edit-more-button": "Унапредите чланак",
-	"articleguidance-publish-followup-close-button": "Затвори"
+	"articleguidance-publish-followup-close-button": "Затвори",
+	"communityconfiguration-articleguidance-feature-section-label": "Доступност"
 }

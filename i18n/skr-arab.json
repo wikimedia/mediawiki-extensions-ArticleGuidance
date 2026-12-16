@@ -1,7 +1,8 @@
 {
 	"@metadata": {
 		"authors": [
-			"Saraiki"
+			"Saraiki",
+			"Tauqeerkhansurani"
 		]
 	},
 	"articleguidance-outlines-custom-continue": "جاری رکھو",
@@ -11,14 +12,25 @@
 	"articleguidance-outlinebuilder-col-sections": "حصے",
 	"articleguidance-outlinebuilder-col-references": "حوالے",
 	"articleguidance-outlinebuilder-quality-good": "چنگا",
+	"articleguidance-outlinebuilder-category-description": "ونکی دے سب توں زیادہ پڑھے مضمون شامل کرو۔ رکن پڑھݨ آلیاں دی ترتیب وچ شامل تھیندے ہن۔",
 	"articleguidance-outlinebuilder-category-label": "ونکی",
+	"articleguidance-outlinebuilder-category-placeholder": "ونکی ڳولو",
+	"articleguidance-outlinebuilder-category-no-results": "کوئی ملدی جلدی ونکی کائنی",
+	"articleguidance-outlinebuilder-category-subcats": "ذیلی ونکیاں شامل کرو",
+	"articleguidance-outlinebuilder-category-add": "مضمون شامل کرو",
 	"articleguidance-outlinebuilder-source-category": "ونکی: $1",
 	"articleguidance-specialnewarticle-title": "نواں مضمون",
+	"articleguidance-specialnewarticle-search-placeholder": "تُساں کہیں بارے لکھݨ چاہندے ہو؟",
 	"articleguidance-specialnewarticle-continue": "جاری",
+	"articleguidance-specialnewarticle-search-error": "اساں ڳول خرابی دی وجہ توں موضوع سنڄاݨ کائنی سڳے۔",
+	"articleguidance-specialnewarticle-search-retry": "ولا کوشش کرو",
 	"articleguidance-sources-continue": "جاری رکھو",
 	"articleguidance-instructions-start-writing": "لکھݨ شروع کرو",
 	"articleguidance-navigation-back": "پچھوں",
+	"articleguidance-category-note": "ایں خاکے توں بݨے مضمون $1 وچ شامل تھی ویسن۔",
+	"articleguidance-default-outline-discouraged-source-3": "ورتکار دے بݨائے وکی، Wikipedia سمیت",
 	"articleguidance-specialnewarticle-outlines-skip": "ویندا کرو",
+	"articleguidance-tracking-category-desc": "ایں ونکی دے ورقے مضمون بݨاوݨ کیتے منظم رہنمائی ݙیوݨ کیتے <article-guidance> ٹیگ ورتیندے ہن۔",
 	"articleguidance-titleconflict-suggestion-prefix": "صلاح:",
 	"articleguidance-titleconflict-continue": "جاری رکھو",
 	"articleguidance-updatetitle-cancel": "منسوخ",

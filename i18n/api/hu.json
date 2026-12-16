@@ -1,0 +1,8 @@
+{
+	"@metadata": {
+		"authors": [
+			"Dj"
+		]
+	},
+	"apihelp-edit-param-articleguidance": "Annak rögzítése, hogy a szerkesztés a <kbd>[[Special:NewArticle|Szócikk-útmutató]]</kbd> segítségével történt, hogy megkaphassa a megfelelő címkét."
+}

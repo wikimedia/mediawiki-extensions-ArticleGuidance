@@ -224,7 +224,7 @@
 	"communityconfiguration-articleguidance-title": "Guia na creacion de articulo",
 	"communityconfiguration-articleguidance-description": "El maga opciones para na experiencia de creacion de articulos guiao en este wiki.",
 	"communityconfiguration-articleguidance-info-text": "Para na mas informacion del Guia na Creacion de Articulo y na si paquilaya con este configura, mira na [[mw:Special:MyLanguage/Article_guidance/Community_Configuration|instrucciones na pagina de proyecto]].",
-	"communityconfiguration-articleguidance-feature-section-label": "Disponibilidad",
+	"communityconfiguration-articleguidance-feature-section-label": "Obtenibilidad",
 	"communityconfiguration-articleguidance-feature-section-description": "Este opcion ta decidi si tene ba gayod el experiencia de creacion de articulos guiao en este wiki.",
 	"communityconfiguration-articleguidance-articleguidanceenabled-control-label": "Abri guia na creacion de articulo en este wiki",
 	"communityconfiguration-articleguidance-articleguidanceenabled-help-text": "Hace activo con el guia, incluido el maga especial pagina para empeza nuevo-nuevo articulo y hace proceso con maga esquema. El maga opciones abajo el ta determina si paquilaya queda exposed el funcionalidad para na maga usador (p.ej., na pichida dek maga link colorao). Cuando apagao este, todo queda hende activo el funcionalidad de guia.",

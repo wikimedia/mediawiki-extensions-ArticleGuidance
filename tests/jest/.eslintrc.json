@@ -1,8 +1,7 @@
 {
-	"plugins": [ "jest" ],
-	"env": {
-		"jest/globals": true
-	},
+	"extends": [
+		"wikimedia/jest"
+	],
 	"rules": {
 		"n/no-unsupported-features/node-builtins": [ "error", { "ignores": [ "fetch" ] } ]
 	}

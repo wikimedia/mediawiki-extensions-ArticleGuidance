@@ -1,7 +1,8 @@
 {
 	"@metadata": {
 		"authors": [
-			"Saraiki"
+			"Saraiki",
+			"Tauqeerkhansurani"
 		]
 	},
 	"articleguidance-specialnewarticle-title": "نواں مضمون",
@@ -9,6 +10,7 @@
 	"articleguidance-sources-continue": "جاری رکھو",
 	"articleguidance-instructions-start-writing": "لکھݨ شروع کرو",
 	"articleguidance-navigation-back": "پچھوں",
+	"articleguidance-tracking-category-desc": "ایں ونکی دے ورقے مضمون بݨاوݨ کیتے منظم رہنمائی ݙیوݨ کیتے <article-guidance> ٹیگ ورتیندے ہن۔",
 	"articleguidance-titleconflict-suggestion-prefix": "صلاح:",
 	"articleguidance-titleconflict-continue": "جاری رکھو",
 	"articleguidance-publish-followup-close-button": "بند کرو"

@@ -1,7 +1,8 @@
 {
 	"@metadata": {
 		"authors": [
-			"Aniket"
+			"Aniket",
+			"KartikMistry"
 		]
 	},
 	"articleguidance-desc": "વપરાશકર્તાઓને માર્ગદર્શન અને સહાય પુરી પાડતા કાર્યપ્રવાહ દ્વારા લેખો બનાવવા માટે મદદ  કરે છે.",
@@ -14,7 +15,7 @@
 	"articleguidance-sources-add-source": "સ્ત્રોત ઉમેરો",
 	"articleguidance-sources-duplicate": "આ સ્રોત પહેલેથી જ ઉમેરવામાં આવ્યો છે",
 	"articleguidance-sources-continue": "ચાલુ રાખો",
-	"articleguidance-sources-helper-progress": "{{PLURAL:$2| $2 સ્ત્રોત| $2 સ્ત્રોત}} માંથી $1 ઉમેર્યું.",
+	"articleguidance-sources-helper-progress": "{{PLURAL:$2|$2 સ્ત્રોત| $2 સ્ત્રોતો}} માંથી $1 ઉમેર્યું.",
 	"articleguidance-sources-tips-title": "$1 લેખો માટે ટિપ્સ",
 	"articleguidance-sources-tips-content-recommended": "આ સ્ત્રોત પ્રકારો સારી રીતે કાર્ય કરે છે:",
 	"articleguidance-sources-tips-content-discouraged": "આ ભાગ્યે જ સ્વીકારવામાં આવે છે:",

@@ -5,5 +5,7 @@
 			"Steenth"
 		]
 	},
+	"apihelp-articleguidancesourcetips-summary": "Få kildetips til dispositionen for en side, der redigeres, fra Artikelvejledning.",
+	"apihelp-articleguidancesourcetips-param-page": "Siden redigeres.",
 	"apihelp-edit-param-articleguidance": "Registrer at denne redigering blev foretaget med <kbd>[[Special:NewArticle|Artikelvejledning]]</kbd>, så den kan tagges i overensstemmelse hermed."
 }

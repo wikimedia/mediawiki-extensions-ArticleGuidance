@@ -1,8 +1,11 @@
 {
 	"@metadata": {
 		"authors": [
+			"Gotzon",
 			"Xabier Armendaritz"
 		]
 	},
+	"apihelp-articleguidancesourcetips-summary": "Eskuratu editatzen ari den orrialde baten eskemaren iturri aholkuak artikuluak sortzeko gidatik.",
+	"apihelp-articleguidancesourcetips-param-page": "Orria editatzen ari da.",
 	"apihelp-edit-param-articleguidance": "Erregistratu edizio hau <kbd>[[Special:NewArticle|Article guidance]]</kbd> erabiliz egin dela. Horrela, dagokion etiketa jarri ahal izango zaio."
 }

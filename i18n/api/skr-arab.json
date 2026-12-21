@@ -1,0 +1,10 @@
+{
+	"@metadata": {
+		"authors": [
+			"Tauqeerkhansurani"
+		]
+	},
+	"apihelp-articleguidancesourcetips-summary": "Article Guidance توں ترمیم کیتے ویندے صفحے دے خاکے کیتے ذریعہ تجاویز گھنو۔",
+	"apihelp-articleguidancesourcetips-param-page": "ترمیم کیتا ویندا صفحہ۔",
+	"apihelp-edit-param-articleguidance": "ریکارڈ کرو جو اے ترمیم <kbd>[[Special:NewArticle|Article guidance]]</kbd> راہیں کیتی ڳئی ہئی، تاں جو ایندے مطابق ٹیگ لایا ونڄ سڳے۔"
+}

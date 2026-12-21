@@ -4,5 +4,7 @@
 			"GuoPC"
 		]
 	},
+	"apihelp-articleguidancesourcetips-summary": "从条目指引获取所编辑页面对应大纲的来源提示。",
+	"apihelp-articleguidancesourcetips-param-page": "所编辑的页面。",
 	"apihelp-edit-param-articleguidance": "记录此编辑是通过<kbd>[[Special:NewArticle|条目指引]]</kbd>做出的，以便可以相应地添加标签。"
 }

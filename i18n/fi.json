@@ -124,6 +124,7 @@
 	"articleguidance-sources-helper-progress": "$1 / $2 {{PLURAL:$2|lähde|lähdettä}} lisätty.",
 	"articleguidance-sources-tips-accepted": "Hyväksyttävät lähteet",
 	"articleguidance-sources-tips-rarely-accepted": "Harvoin hyväksyttävät",
+	"articleguidance-editcheck-blocked-generic": "Tämä lähde on estetty tässä wikissä",
 	"articleguidance-sources-tips-title": "Vinkkejä $1-tyypin artikkeleille",
 	"articleguidance-sources-tips-title-generic": "Vinkkejä lähteiden valintaan",
 	"articleguidance-sources-tips-content-recommended": "Tämän tyyppiset lähteet sopivat hyvin:",

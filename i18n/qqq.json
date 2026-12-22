@@ -5,6 +5,7 @@
 			"Eduardo Medina",
 			"McDutchie",
 			"Nik Gkountas",
+			"Nike",
 			"Stephane Bisson"
 		]
 	},
@@ -209,7 +210,7 @@
 	"articleguidance-specialnewarticle-outlines-skip": "Label of the button below the list of article types. It continues the workflow with the general guidance, which applies to any subject.\n{{Identical|Skip}}",
 	"articleguidance-outline-page-prefix": "Name of the page in the project namespace that new outline pages are subpages of, when the wiki has no outline pages yet. When the wiki has outline pages, new outlines go next to them, and this message is not used. Must be a valid page title.",
 	"articleguidance-tracking-category": "Tracking category name for pages that use the article-guidance tag. See [[Special:TrackingCategories]].\n{{Tracking category name}}",
-	"articleguidance-tracking-category-desc": "Description of the tracking category for pages using article-guidance tags, shown on [[Special:TrackingCategories]].",
+	"articleguidance-tracking-category-desc": "Description of the tracking category for pages that use the <code>&lt;article-guidance&gt;</code> tag, shown on [[Special:TrackingCategories]]. Do not translate the <code>&lt;article-guidance&gt;</code> tag name.",
 	"articleguidance-subjectcovered-subtitle": "Subtitle for the step shown when the subject the user chose already has an article on the wiki. Shown above a card describing that article.",
 	"articleguidance-subjectcovered-button": "Button label for improving the existing article when the subject already exists.",
 	"articleguidance-subjectcovered-redirect-description": "Helper text below the button that turns the red link the user followed into a redirect to the existing article. Parameters:\n* $1 - the red-link title the user followed, for example \"NYC\".\n* $2 - the title of the existing article the redirect would point at, for example \"New York City\".",

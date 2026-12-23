@@ -4,5 +4,7 @@
 			"Toliño"
 		]
 	},
+	"apihelp-articleguidancesourcetips-summary": "Obter as suxestións do esquema para unha páxina que se está a editar desde a guía de artigos.",
+	"apihelp-articleguidancesourcetips-param-page": "Páxina que se está a editar.",
 	"apihelp-edit-param-articleguidance": "Rexistra que esta edición se realizou a través da <kbd>[[Special:NewArticle|guía de artigos]]</kbd>, para que se poida etiquetar correctamente."
 }

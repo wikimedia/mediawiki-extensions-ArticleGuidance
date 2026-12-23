@@ -1,0 +1,12 @@
+{
+	"@metadata": {
+		"authors": [
+			"Jagwar"
+		]
+	},
+	"articleguidance-desc": "Mamela ny mpikambana hamorona lahatsoratra amin'ny alàlan'ny fomba fiasa tarihina sy ampiana",
+	"articleguidance-disabled-title": "Tsy misy torolàlana momba ny lahatsoratra izao",
+	"articleguidance-disabled": "Tsy mandeha ato amin'ity wiki ity ny [[mw:Special:MyLanguage/Article_guidance|Torolalana momba ny fanoratana lahatsoratra]].",
+	"articleguidance-pref-enable-label": "Hampiasa ny torolalana momba ny lahatsoratra rehefa manoratra",
+	"articleguidance-pref-enable-help": "Rehefa alefa, ny famoronana lahatsoratra vaovao dia manokatra ny traikefa tarihina fa tsy ny tonian-dahatsoratra mahazatra."
+}

@@ -5,7 +5,8 @@
 			"Eduardo Medina",
 			"Nik Gkountas",
 			"Stephane Bisson",
-			"McDutchie"
+			"McDutchie",
+			"Nike"
 		]
 	},
 	"articleguidance-desc": "{{desc|name=ArticleGuidance|url=https://www.mediawiki.org/wiki/Extension:ArticleGuidance}}",
@@ -112,7 +113,7 @@
 	"articleguidance-specialnewarticle-missing-type-feedback": "Standalone action label for opening a new feedback topic to suggest a new type. The topic opens on the wiki's own Article Guidance talk page, or on \"Talk:Article guidance\" on mediawiki.org when the wiki has none.",
 	"articleguidance-feedback-missing-type-preloadtitle": "Section heading pre-filled into the new-topic form when a user reports that no article type matched. Shown on the wiki's own Article Guidance talk page.\n\nParameters:\n* $1 - the article title the user entered",
 	"articleguidance-tracking-category": "Tracking category name for pages that use the article-guidance tag. See [[Special:TrackingCategories]].\n{{Tracking category name}}",
-	"articleguidance-tracking-category-desc": "Description of the tracking category for pages using article-guidance tags, shown on [[Special:TrackingCategories]].",
+	"articleguidance-tracking-category-desc": "Description of the tracking category for pages that use the <code>&lt;article-guidance&gt;</code> tag, shown on [[Special:TrackingCategories]]. Do not translate the <code>&lt;article-guidance&gt;</code> tag name.",
 	"articleguidance-subjectcovered-subtitle": "Subtitle for the step shown when the subject the user chose already has an article on the wiki. Shown above a card describing that article.",
 	"articleguidance-subjectcovered-button": "Button label for improving the existing article when the subject already exists.",
 	"articleguidance-subjectcovered-redirect-description": "Helper text below the button that turns the red link the user followed into a redirect to the existing article. Parameters:\n* $1 - the red-link title the user followed, for example \"NYC\".\n* $2 - the title of the existing article the redirect would point at, for example \"New York City\".",

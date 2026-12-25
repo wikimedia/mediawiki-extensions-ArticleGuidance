@@ -2,7 +2,8 @@
 	"@metadata": {
 		"authors": [
 			"Theklan",
-			"Xabier Armendaritz"
+			"Xabier Armendaritz",
+			"Gotzon"
 		]
 	},
 	"articleguidance-desc": "Erabiltzaileei artikuluak sortzeko aukera ematen die, gidatutako eta lagundutako lan fluxu baten bidez.",
@@ -11,7 +12,7 @@
 	"articleguidance-specialnewarticle-loading": "Bilatzen...",
 	"articleguidance-specialnewarticle-checking": "Egiaztatzen...",
 	"articleguidance-specialnewarticle-no-results": "«$1» izenbururako gairik ez da aurkitu",
-	"articleguidance-titleconflict-exists-warning": "«$1» izeneko artikulua existitzen da dagoeneko.",
+	"articleguidance-titleconflict-exists-warning": "«$1» izeneko artikulua badago dagoeneko.",
 	"articleguidance-specialnewarticle-edit-existing": "Editatu lehendik dagoen artikulua",
 	"articleguidance-specialnewarticle-disambiguation-title": "Zer da hau?",
 	"articleguidance-specialnewarticle-browse-outlines-link": "Aukeratu mota bat, horren ordez",
@@ -26,12 +27,35 @@
 	"articleguidance-sources-unreliable-warning-title": "Komunitateak ez erabiltzea gomendatzen du",
 	"articleguidance-sources-unreliable-warning-description": "Iturri mota hori gutxitan onartzen da artikulu mota horretarako.",
 	"articleguidance-sources-tips-title": "«$1» motako artikuluetarako aholkuak",
-	"articleguidance-instructions-start-writing": "Idazten hasi",
+	"articleguidance-sources-tips-content-recommended": "Iturri mota hauek ondo funtzionatzen dute:",
+	"articleguidance-sources-tips-content-discouraged": "Hauek gutxitan onartzen dira:",
+	"articleguidance-sources-check-failed": "Iturriaren egiaztapenak huts egin du. Saiatu berriro.",
+	"articleguidance-instructions-guidance-heading": "Artikulu honekin hasteko",
+	"articleguidance-instructions-start-writing": "Hasi idazten",
 	"articleguidance-navigation-back": "Atzera",
+	"articleguidance-notability-restrictions-title": "Ospearen murrizketak",
+	"articleguidance-notability-warning": "Mota honetako artikulu berriak sarritan ezabatu izan dira wiki honetan. Beheko aukeretako batekin hasteak arrakasta izateko aukera gehiago ematen die kolaboratzaile berriei.",
+	"articleguidance-notability-warning-wikidata": "Artikulu mota hau Wikidata sarrera bat duten gaietarako bakarrik sor dezakezu.",
+	"articleguidance-notability-options-heading": "Honela lagundu dezakezu horren ordez:",
+	"articleguidance-notability-option-wikidata-title": "Gehitu gai hori Wikidatara",
+	"articleguidance-notability-option-wikidata-description": "Sortu Wikipedia guztiek erabil dezaketen datu sarrera egituratu bat",
+	"articleguidance-notability-option-learn-title": "Ikasi wiki honek zer bilatzen duen artikulu berrietan",
+	"articleguidance-notability-option-learn-description": "Ulertu komunitateak zer bilatzen duen.",
+	"articleguidance-notability-tag-wikidata": "Wikidatan dauden gaiak bakarrik sor daitezke.",
+	"articleguidance-notability-tag-junior": "Murrizketak editore berriei bakarrik aplikatzen zaizkie.",
+	"articleguidance-notability-tag-draft": "Argitalpena baimenduta dago soilik zirriborro gisa edo erabiltzailearen proba orrian.",
+	"articleguidance-notability-tag-draft-location": "Zure artikulua \"$1\" helbidean sortuko da.",
 	"articleguidance-tracking-category": "Artikuluak sortzeko gida erabiltzen duten orriak",
+	"articleguidance-tracking-category-desc": "Kategoria honetako orrialdeek <article-guidance> etiketa darabilte, artikulua sortzeko egituratutako gida ematearren.",
+	"articleguidance-subjectcovered-button": "Hobetu artikulua",
 	"articleguidance-titleconflict-suggestion-prefix": "Iradokizuna:",
 	"articleguidance-titleconflict-continue": "Jarraitu",
 	"articleguidance-titleconflict-selected-subject": "Aukeratutako gaia",
 	"articleguidance-titleconflict-viewexisting": "Ikusi lehendik dagoen artikulua",
-	"tag-articleguidance": "Artikuluak sortzeko gida"
+	"tag-articleguidance": "Artikuluak sortzeko gida",
+	"tag-articleguidance-description": "Aldaketa artikuluak sortzeko gidaren lan ildoa erabiliz egin da",
+	"articleguidance-publish-followup-confirmation-title": "Argitaratu da artikulua!",
+	"articleguidance-publish-followup-community-review": "Beste editoreek berrikusiko dute artikulu hau. Bitartean, begiratu berriro hobetzeko iradokizunei.",
+	"articleguidance-publish-followup-edit-more-button": "Hobetu artikulua",
+	"articleguidance-publish-followup-close-button": "Itxi"
 }

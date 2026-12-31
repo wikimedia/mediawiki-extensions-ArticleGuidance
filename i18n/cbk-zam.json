@@ -27,7 +27,7 @@
 	"articleguidance-outlines-custom-continue": "Continua",
 	"articleguidance-outlines-generic-label": "Esquema generico",
 	"articleguidance-outlines-generic-description": "Guia para na nuevo-nuevo articulo que no hay otro esquema ta semeja",
-	"articleguidance-outlines-generic-default-intro": "No hay esquema generico este wiki, entonces el nuevo-nuevo articulo que no hay otro esquema ta semeja el tene el default guia abajo. Personaliza coneste para crea un esquema generico de este wiki.",
+	"articleguidance-outlines-generic-default-intro": "No hay esquema generico este wiki, entonces el nuevo-nuevo articulo que no hay otro esquema ta semeja el tene el guia predeterminao abajo. Personaliza coneste para crea un esquema generico de este wiki.",
 	"articleguidance-outlines-generic-customize": "Personaliza",
 	"articleguidance-outlines-stats-created": "{{PLURAL:$1|$1 articulo|$1 articulos}}",
 	"articleguidance-outlines-stats-created-deletion": "{{PLURAL:$1|$1 articulo|$1 articulos}} ($2% porcentaje de borrada)",
